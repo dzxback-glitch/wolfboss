@@ -1,0 +1,9 @@
+name = "wolfboss"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wolfboss"
+database_id = "48b18529-2fff-4195-9ded-0622a9798637"
