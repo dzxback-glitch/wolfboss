@@ -617,6 +617,24 @@ nav button{min-width:0;flex:1;padding:6px 0}
 html[lang=ar] #splash p{letter-spacing:0}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 #loader{width:min(60vw,220px);margin-top:18px;visibility:visible}
+/* الحركة */
+.page.on{animation:enter .28s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+button:not(:disabled):active{transform:scale(.97)}
+.coin{position:fixed;z-index:9;width:16px;height:16px;margin:-8px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 35% 30%,#fff0c2,#d9b45a 50%,#7a5b1c);box-shadow:0 0 10px #d9b45a99}
+.gain{position:fixed;z-index:9;left:0;right:0;top:55%;text-align:center;font-size:34px;color:#e8c878;text-shadow:0 0 18px #d9b45a88;pointer-events:none;animation:lift 1.3s ease-out forwards}
+@keyframes lift{0%{opacity:0;transform:translateY(20px)}20%{opacity:1}100%{opacity:0;transform:translateY(-60px)}}
+/* كي يكمل الحفر: الإطار والزر ينبضو */
+#home.ripe .scene{animation:ripe 1.6s ease-in-out infinite}
+@keyframes ripe{50%{box-shadow:0 0 12px #d9b45a88;border-color:#d9b45a}}
+#home.ripe #btn{animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.025);box-shadow:0 0 24px #b3262f99}}
+/* وقت الحفر: خط التقدم يلمع */
+.cycle i{position:relative;overflow:hidden}
+#home.working .cycle i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff99,transparent);animation:sweep 1.8s linear infinite}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#home.working #btn{font-variant-numeric:tabular-nums;letter-spacing:4px}
+@media (prefers-reduced-motion:reduce){.page.on,#home.ripe .scene,#home.ripe #btn,#home.working .cycle i::after{animation:none}}
 </style>
 </head>
 <body>
@@ -739,6 +757,15 @@ html[lang=ar] #splash p{letter-spacing:0}
 <script>
 const app = window.Telegram.WebApp;
 app.ready(); app.expand();
+// اهتزاز خفيف
+function buzz(kind) {
+  try {
+    const h = app.HapticFeedback;
+    if (!h) return;
+    if (kind === "tap") h.impactOccurred("light");
+    else h.notificationOccurred(kind);
+  } catch (e) {}
+}
 const $ = (id) => document.getElementById(id);
 let end = 0, mining = false, busy = false, link = "", data = null, failed = false;
 
@@ -971,6 +998,52 @@ function turnWheel(spin) {
   }, 4100));
 }
 
+const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let shown = null, counting = 0;
+// العداد يطلع بالتدريج، وإذا زادو النقاط يطيرو عملات للعداد
+function showPoints(value) {
+  const from = shown;
+  shown = value;
+  cancelAnimationFrame(counting);
+  if (from === null || value <= from || still) {
+    $("points").textContent = value;
+    return;
+  }
+  buzz("success");
+  fly(value - from);
+  const began = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, Math.max(0, (now - began - 450) / 700));
+    $("points").textContent = Math.round(from + (value - from) * k);
+    if (k < 1) counting = requestAnimationFrame(step);
+  };
+  counting = requestAnimationFrame(step);
+}
+
+function fly(gain) {
+  const goal = $("points").getBoundingClientRect();
+  const x = innerWidth / 2, y = innerHeight * 0.62;
+  for (let i = 0; i < 9; i++) {
+    const coin = el("i", "coin");
+    coin.style.left = x + "px";
+    coin.style.top = y + "px";
+    document.body.append(coin);
+    const spread = "translate(" + (i - 4) * 26 + "px," + (i % 3 - 2) * 30 + "px)";
+    const end = "translate(" + (goal.left + goal.width / 2 - x) + "px," + (goal.top + goal.height / 2 - y) + "px) scale(.5)";
+    coin.animate([{ transform: "scale(.3)", opacity: 0 }, { transform: spread, opacity: 1, offset: 0.35 }, { transform: end, opacity: 0.8 }],
+      { duration: 800, delay: i * 40, easing: "ease-in-out", fill: "backwards" }).onfinish = () => coin.remove();
+  }
+  const tag = el("b", "gain", "+" + gain);
+  document.body.append(tag);
+  setTimeout(() => tag.remove(), 1300);
+  $("points").animate([{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 400, delay: 800 });
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b && !b.disabled) buzz("tap");
+}, true);
+
 async function call(action) {
   busy = true; failed = false; draw();
   try {
@@ -987,6 +1060,7 @@ async function call(action) {
     busy = false; draw();
     failed = true;
     $("status").textContent = T().error;
+    buzz("error");
   }
 }
 
@@ -1008,7 +1082,8 @@ function render(d) {
   data = d;
   $("name").textContent = d.name;
   if ($("initial").textContent === "🐺" && d.name) $("initial").textContent = Array.from(d.name)[0];
-  $("points").textContent = d.points;
+  showPoints(d.points);
+  $("step").previousElementSibling.hidden = !d.to;
   $("level").textContent = T().level + d.level;
   $("step").textContent = d.to ? d.points + " / " + d.to : T().maxed;
   $("fill").style.width = (d.to ? Math.max(0, Math.min(100, (d.points - d.from) * 100 / (d.to - d.from))) : 100) + "%";
@@ -1096,6 +1171,8 @@ function draw() {
   const t = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60]
     .map((n) => String(n).padStart(2, "0")).join(":");
   $("btn").disabled = busy || (mining && left > 0);
+  $("home").classList.toggle("ripe", mining && left === 0);
+  $("home").classList.toggle("working", mining && left > 0);
   $("cycle").style.width = (mining ? 100 - left * 100 / ${WAIT} : 0) + "%";
   $("btn").textContent = !mining ? T().start : left > 0 ? t : T().collect;
   if (!failed) $("status").textContent = !mining ? T().ready : left > 0 ? T().digging : T().finished;
