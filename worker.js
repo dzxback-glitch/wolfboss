@@ -713,6 +713,20 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
   #wallet{width:46px}
 }
 @media (prefers-reduced-motion:reduce){#home.ripe #btn{animation:none}}
+/* التبديل */
+#swap .head{align-items:center;margin-bottom:12px}
+.soon{flex:none;padding:3px 10px;border-radius:20px;font-size:11px;color:#e8c878;border:1px solid #d9b45a66}
+.box{text-align:left;padding:12px 16px 14px;border-radius:16px;background:var(--rim) top/100% 1px no-repeat,var(--panel)}
+.amount{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.amount bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:30px;font-weight:700;color:var(--ivory)}
+.token{flex:none;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:30px;background:#ffffff0d;font-weight:600}
+.token i{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-style:normal;font-size:11px;font-weight:700}
+.token .wb{background:linear-gradient(135deg,#f7dc93,#b8862c);color:#1a1205}
+.token .gram{background:linear-gradient(135deg,#8fb0d8,#2d5078);color:#04101f;font-size:14px}
+.arrow{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:38px;height:38px;margin:-12px auto;border-radius:50%;background:#000;border:1px solid #ffffff1f}
+.arrow svg{width:18px;height:18px;fill:none;stroke:var(--ivory);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#swap .cta{width:100%;margin-top:14px;min-height:52px;text-transform:uppercase;letter-spacing:2px}
+.note{margin:12px 4px;font-size:11px;color:#7c828f}
 </style>
 </head>
 <body data-page="home">
@@ -802,6 +816,22 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
   <h3 data-t="tasksTitle"></h3><div id="taskList"></div>
 </section>
 
+<section class="page" id="swap">
+  <h3 data-t="swap"></h3>
+  <div class="head"><b data-t="swapTitle"></b><span class="soon" data-t="soon"></span></div>
+  <div class="box">
+    <small data-t="from"></small>
+    <div class="amount"><bdi id="swapWB">0</bdi><span class="token"><i class="wb">WB</i>WB</span></div>
+  </div>
+  <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+  <div class="box">
+    <small data-t="to"></small>
+    <div class="amount"><bdi>—</bdi><span class="token"><i class="gram">G</i>GRAM</span></div>
+  </div>
+  <button class="cta" disabled data-t="soon"></button>
+  <p class="note" data-t="swapNote"></p>
+</section>
+
 <section class="page" id="friends">
   <h3 data-t="inviteTitle"></h3>
   <div class="card"><span data-t="inviteText"></span><br><small data-t="inviteCap"></small></div>
@@ -829,6 +859,7 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 <nav>
   <button data-page="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span data-t="home"></span></button>
   <button data-page="tasks"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M8 13l3 3 5-6"/></svg><span data-t="tasks"></span></button>
+  <button data-page="swap"><svg viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/></svg><span data-t="swap"></span></button>
   <button data-page="friends"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21q1-7 7-7t7 7M17 4q4 3 0 7M19 14q3 2 3 7"/></svg><span data-t="friends"></span></button>
   <button data-page="top"><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 01-10 0zM7 6H3q0 5 4 5M17 6h4q0 5-4 5M12 15v5M8 21h8"/></svg><span data-t="top"></span></button>
 </nav>
@@ -850,6 +881,7 @@ let end = 0, mining = false, busy = false, link = "", data = null, failed = fals
 const TEXT = {
   en: {
     welcome: "Welcome to the pack", f1: "Dig & earn points", f2: "Daily rewards", f3: "Lucky wheel", checkin: "Daily check-in", streak: "Streak: ", day: "Day ", checkBtn: "Check in", checkDone: "Come back tomorrow", wheelTitle: "Lucky wheel", wheelNote: "1 free spin a day", spinBtn: "Spin", won: "You won ", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
+    swap: "Swap", swapTitle: "Swap WB to GRAM", soon: "Coming soon", from: "From", to: "To", swapNote: "Swap is not available yet. No rate or date has been set. WB are in-game points with no cash value.",
     tasksTitle: "MISSIONS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
     inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
     inviteCap: "Limit: ${REF_MAX} friends", allRefs: "All referrals", goodRefs: "Successful", seasonEnds: "SEASON ENDS IN", seasonNote: "Top 10 win bonus points", winnersTitle: "Last season: ", dayUnit: "d ", share: "Send invite",
@@ -860,6 +892,7 @@ const TEXT = {
   },
   ar: {
     welcome: "مرحبا بك في القطيع", f1: "احفر واجمع النقاط", f2: "مكافآت يومية", f3: "عجلة الحظ", checkin: "تسجيل الدخول اليومي", streak: "أيام متتالية: ", day: "اليوم ", checkBtn: "سجل دخولك", checkDone: "عد غدا", wheelTitle: "عجلة الحظ", wheelNote: "لفة مجانية كل يوم", spinBtn: "أدر العجلة", won: "ربحت ", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
+    swap: "التبديل", swapTitle: "تبديل WB إلى GRAM", soon: "قريبا", from: "من", to: "إلى", swapNote: "التبديل غير متاح حاليا، ولم يحدد أي سعر أو موعد. WB نقاط داخل اللعبة وليست لها قيمة مالية.",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
     inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
     inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", allRefs: "كل الإحالات", goodRefs: "الإحالات الناجحة", seasonEnds: "ينتهي الموسم خلال", seasonNote: "أول 10 يربحون نقاطا إضافية", winnersTitle: "الموسم السابق: ", dayUnit: "ي ", share: "إرسال الدعوة",
@@ -870,6 +903,7 @@ const TEXT = {
   },
   ru: {
     welcome: "Добро пожаловать в стаю", f1: "Копай и зарабатывай", f2: "Награды каждый день", f3: "Колесо удачи", checkin: "Ежедневный вход", streak: "Дней подряд: ", day: "День ", checkBtn: "Отметиться", checkDone: "Приходи завтра", wheelTitle: "Колесо удачи", wheelNote: "1 бесплатно в день", spinBtn: "Крутить", won: "Вы выиграли ", prize: "Бонус", levelUp: "НОВЫЙ УРОВЕНЬ! ", join: "Вступить", maxed: "Макс. уровень", notJoined: "Сначала вступите в группу", checkFailed: "Не удалось проверить. Попробуйте позже", connect: "Подключить Tonkeeper", disconnect: "Отключить кошелёк?", walletWait: "Кошелёк загружается, повторите", level: "Уровень ", balance: "ОЧКИ", next: "До уровня", home: "Главная", tasks: "Задания", friends: "Друзья", top: "Рейтинг",
+    swap: "Обмен", swapTitle: "Обмен WB на GRAM", soon: "Скоро", from: "Отдаёте", to: "Получаете", swapNote: "Обмен пока недоступен. Курс и дата не определены. WB — игровые очки без денежной стоимости.",
     tasksTitle: "ЗАДАНИЯ", inviteTitle: "ПРИГЛАСИ ДРУЗЕЙ", topTitle: "ЛУЧШИЕ ИГРОКИ",
     inviteText: "За каждого нового друга, завершившего первую добычу, вы получите ${REF_REWARD} очков",
     inviteCap: "Лимит друзей: ${REF_MAX}", allRefs: "Все приглашённые", goodRefs: "Успешные", seasonEnds: "ДО КОНЦА СЕЗОНА", seasonNote: "Топ-10 получают бонусные очки", winnersTitle: "Прошлый сезон: ", dayUnit: "д ", share: "Пригласить",
@@ -1161,6 +1195,7 @@ function render(d) {
   $("name").textContent = d.name;
   if ($("initial").textContent === "🐺" && d.name) $("initial").textContent = Array.from(d.name)[0];
   showPoints(d.points);
+  $("swapWB").textContent = d.points;
   $("step").previousElementSibling.hidden = !d.to;
   $("level").textContent = T().level + d.level;
   $("step").textContent = d.to ? d.points + " / " + d.to : T().maxed;
