@@ -8,8 +8,8 @@ const REF_MAX = 50;       // أقصى عدد أصحاب يتخلصو
 const DAILY = 5;          // المكافأة اليومية
 // المهام اللي تتقبض مرة وحدة (col = العداد المطلوب)
 const TASKS = {
-  mine5: { bit: 1, col: "cycles", goal: 5, reward: 30, title: "كمل الحفر 5 مرات" },
-  friends3: { bit: 2, col: "friends", goal: 3, reward: 50, title: "جيب 3 أصحاب نشيطين" },
+  mine5: { bit: 1, col: "cycles", goal: 5, reward: 30 },
+  friends3: { bit: 2, col: "friends", goal: 3, reward: 50 },
 };
 const today = () => Math.floor((Date.now() / 1000 + 3600) / 86400); // توقيت الجزائر
 let botName; // يوزر البوت (يتجاب مرة وحدة)
@@ -90,8 +90,8 @@ export default {
           .bind(msg.from.id, msg.from.first_name, valid ? ref : null).run();
         await tg(env, "sendMessage", {
           chat_id: msg.chat.id,
-          text: "مرحبا بيك في Wolf Boss 🐺",
-          reply_markup: { inline_keyboard: [[{ text: "🎮 العب", web_app: { url: url.origin } }]] },
+          text: "Welcome to Wolf Boss 🐺",
+          reply_markup: { inline_keyboard: [[{ text: "🎮 Play", web_app: { url: url.origin } }]] },
         });
       }
       return new Response("ok");
@@ -133,9 +133,9 @@ export default {
       ).bind(user.id).first();
       const left = row.started ? Math.max(0, row.started + WAIT - now) : 0;
       const tasks = [
-        { id: "daily", title: "المكافأة اليومية", reward: DAILY, have: 1, goal: 1, done: row.daily >= today() },
+        { id: "daily", reward: DAILY, have: 1, goal: 1, done: row.daily >= today() },
         ...Object.entries(TASKS).map(([id, t]) => ({
-          id, title: t.title, reward: t.reward, goal: t.goal,
+          id, reward: t.reward, goal: t.goal,
           have: Math.min(row[t.col], t.goal), done: (row.done & t.bit) !== 0,
         })),
       ];
@@ -163,7 +163,7 @@ export default {
 };
 
 const PAGE = `<!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -178,7 +178,7 @@ body{margin:0;padding:12px 16px 90px;background:#0d1020;color:#fff;font-family:s
 .scene{display:block;width:100%;max-height:46vh;border-radius:16px}
 button{width:100%;padding:15px;font-size:18px;font-weight:bold;border:0;border-radius:14px;background:#d4af37;color:#111}
 button:disabled{opacity:.45}
-.row{display:flex;align-items:center;gap:10px;text-align:right}
+.row{display:flex;align-items:center;gap:10px;text-align:start}
 .row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row button{width:auto;padding:10px 14px;font-size:15px}
 small{color:#a9afc4}
@@ -188,7 +188,6 @@ small{color:#a9afc4}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#161a2c;border-top:1px solid #d4af37;padding:6px}
 nav button{background:none;color:#a9afc4;font-size:13px;padding:6px 0}
 nav button.on{color:#d4af37;background:#262c46}
-nav span{display:block;font-size:22px}
 /* ستيل سينمائي غامق */
 body{background:#050609;color:#d9dde6}
 .card{background:linear-gradient(160deg,#12151d,#090a0f);border-color:#262a35;box-shadow:0 6px 16px #000a}
@@ -199,10 +198,40 @@ nav{background:#07080c;border-top:1px solid #262a35}
 nav button{background:none;border:0;box-shadow:none;color:#6f7585}
 nav button.on{background:#14161f;color:#fff}
 h3{color:#d9dde6;letter-spacing:1px}
+/* الأزرار */
+[dir=rtl] button,[dir=rtl] h3{letter-spacing:0!important}
+button{position:relative;overflow:hidden;cursor:pointer;letter-spacing:.5px;-webkit-tap-highlight-color:transparent;transition:transform .12s,filter .12s}
+button:active:not(:disabled){transform:scale(.96);filter:brightness(1.35)}
+#btn,#share{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;text-transform:uppercase;border-radius:8px;
+  background:linear-gradient(180deg,#a3222e,#5c0d15 55%,#350509);border:1px solid #d0414c;
+  box-shadow:inset 0 1px 0 #ffffff40,inset 0 -3px 8px #0009,0 0 22px #b3262f55}
+#btn:not(:disabled)::after,#share::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;
+  background:linear-gradient(100deg,transparent,#ffffff38,transparent);animation:shine 2.8s infinite}
+@keyframes shine{55%,100%{left:130%}}
+#btn:disabled{opacity:1;background:#10121a;border-color:#2c303b;color:#aab1c2;box-shadow:inset 0 0 18px #000;font-variant-numeric:tabular-nums}
+.row button{border-radius:8px;min-width:76px}
+.top{position:relative}
+.tool{position:absolute;top:10px;width:auto;min-width:44px;height:36px;padding:0 10px;font-size:13px;border-radius:8px;
+  background:#0b0d13;border:1px solid #333847;box-shadow:none;color:#d9dde6;display:flex;align-items:center;justify-content:center}
+#lang{inset-inline-end:10px}
+#mute{inset-inline-start:10px}
+.tool svg,nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#mute.off{color:#6f7585}
+#mute.off .waves{display:none}
+#mute:not(.off) .cross{display:none}
+nav{gap:6px;padding:8px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:10px;font-size:12px;border:1px solid transparent}
+nav button.on{border-color:#7d1d26;background:linear-gradient(180deg,#2a0d13,#11090d);box-shadow:0 0 14px #b3262f55}
+nav button.on svg{color:#e0525d}
+#name{padding:0 56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
-<div class="card"><div id="name">...</div><div id="points" class="gold">0</div><small id="level">المستوى 1</small></div>
+<div class="card top">
+  <button class="tool" id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="cross" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+  <button class="tool" id="lang">العربية</button>
+  <div id="name">...</div><div id="points" class="gold">0</div><small id="level"></small>
+</div>
 
 <section class="page on" id="home">
   <svg class="scene" viewBox="0 0 300 340" role="img" aria-label="ذئب بكوستيم أسود ونظارات سوداء">
@@ -249,29 +278,150 @@ h3{color:#d9dde6;letter-spacing:1px}
   <button id="btn" disabled>...</button>
 </section>
 
-<section class="page" id="tasks"><h3>المهام</h3><div id="taskList"></div></section>
+<section class="page" id="tasks"><h3 data-t="tasksTitle"></h3><div id="taskList"></div></section>
 
 <section class="page" id="friends">
-  <h3>جيب أصحابك</h3>
-  <div class="card">كل صاحب جديد يكمل أول حفر يعطيك <b class="gold">${REF_REWARD} نقطة</b><br><small>الحد: ${REF_MAX} صاحب</small></div>
-  <div class="card">أصحابك النشيطين<div class="gold" id="count">0</div></div>
+  <h3 data-t="inviteTitle"></h3>
+  <div class="card"><span data-t="inviteText"></span><br><small data-t="inviteCap"></small></div>
+  <div class="card"><span data-t="activeFriends"></span><div class="gold" id="count">0</div></div>
   <div class="card" id="link">...</div>
-  <button id="share">📨 بعث الدعوة</button>
+  <button id="share" data-t="share"></button>
 </section>
 
-<section class="page" id="top"><h3>أحسن اللاعبين</h3><div class="card" id="rank">...</div><div id="topList"></div></section>
+<section class="page" id="top"><h3 data-t="topTitle"></h3><div class="card" id="rank">...</div><div id="topList"></div></section>
 
 <nav>
-  <button data-page="home" class="on"><span>🐺</span>الرئيسية</button>
-  <button data-page="tasks"><span>📋</span>المهام</button>
-  <button data-page="friends"><span>👥</span>الأصحاب</button>
-  <button data-page="top"><span>🏆</span>الترتيب</button>
+  <button data-page="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span data-t="home"></span></button>
+  <button data-page="tasks"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M8 13l3 3 5-6"/></svg><span data-t="tasks"></span></button>
+  <button data-page="friends"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21q1-7 7-7t7 7M17 4q4 3 0 7M19 14q3 2 3 7"/></svg><span data-t="friends"></span></button>
+  <button data-page="top"><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 01-10 0zM7 6H3q0 5 4 5M17 6h4q0 5-4 5M12 15v5M8 21h8"/></svg><span data-t="top"></span></button>
 </nav>
 <script>
 const app = window.Telegram.WebApp;
 app.ready(); app.expand();
 const $ = (id) => document.getElementById(id);
-let end = 0, mining = false, busy = false, link = "";
+let end = 0, mining = false, busy = false, link = "", data = null, failed = false;
+
+const TEXT = {
+  en: {
+    other: "العربية", level: "Level ", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
+    tasksTitle: "TASKS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
+    inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
+    inviteCap: "Limit: ${REF_MAX} friends", activeFriends: "Your active friends", share: "Send invite",
+    shareText: "Come play Wolf Boss with me 🐺", points: " points", claim: "Claim", rank: "Your rank: ",
+    start: "Start digging", collect: "Claim ${REWARD} points", ready: "The boss is ready",
+    digging: "The wolf is digging...", finished: "Digging complete!", error: "Something went wrong. Reopen the game from the bot",
+    task: { daily: "Daily reward", mine5: "Finish 5 digs", friends3: "Bring 3 active friends" },
+  },
+  ar: {
+    other: "English", level: "المستوى ", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
+    tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
+    inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
+    inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", activeFriends: "أصدقاؤك النشطون", share: "إرسال الدعوة",
+    shareText: "تعال العب معي Wolf Boss 🐺", points: " نقطة", claim: "استلم", rank: "ترتيبك: ",
+    start: "ابدأ الحفر", collect: "استلم ${REWARD} نقاط", ready: "الزعيم جاهز",
+    digging: "الذئب يحفر...", finished: "اكتمل الحفر!", error: "حدث خطأ، أعد فتح اللعبة من البوت",
+    task: { daily: "المكافأة اليومية", mine5: "أكمل الحفر 5 مرات", friends3: "ادع 3 أصدقاء نشطين" },
+  },
+};
+// الحفظ في المتصفح (ممكن ما يخدمش في بعض الحالات)
+const load = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+let lang = load("lang") === "ar" ? "ar" : "en";
+const T = () => TEXT[lang];
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = T()[e.dataset.t]; });
+  $("lang").textContent = T().other;
+  $("level").textContent = T().level + "1";
+  if (data) render(data);
+  draw();
+}
+
+// الأصوات مصنوعة بالكود (بلا ملفات)
+let ac = null, master = null, muted = load("muted") === "1";
+
+function tone(freq, endFreq, length, volume, type, delay) {
+  const t = ac.currentTime + (delay || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  o.frequency.exponentialRampToValueAtTime(endFreq, t + length);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(volume, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  o.connect(g).connect(master);
+  o.start(t);
+  o.stop(t + length + 0.05);
+}
+
+function startAudio() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx || muted) return;
+  if (ac) { ac.resume(); return; }
+  ac = new Ctx();
+  master = ac.createGain();
+  master.connect(ac.destination);
+
+  // خلفية غامقة مستمرة
+  const filter = ac.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 420;
+  filter.connect(master);
+  [55, 82.4, 110.5, 130.8].forEach((f) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sawtooth";
+    o.frequency.value = f;
+    g.gain.value = 0.028;
+    o.connect(g).connect(filter);
+    o.start();
+  });
+  const wave = ac.createOscillator(), depth = ac.createGain();
+  wave.frequency.value = 0.08;
+  depth.gain.value = 180;
+  wave.connect(depth).connect(filter.frequency);
+  wave.start();
+
+  // صوت المطر
+  const buffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const rain = ac.createBufferSource(), band = ac.createBiquadFilter(), level = ac.createGain();
+  rain.buffer = buffer;
+  rain.loop = true;
+  band.type = "bandpass";
+  band.frequency.value = 2500;
+  level.gain.value = 0.025;
+  rain.connect(band).connect(level).connect(master);
+  rain.start();
+
+  // صوت البداية
+  tone(120, 32, 1.8, 0.55, "sine");
+  tone(220, 219, 1.4, 0.07, "sawtooth", 0.1);
+  tone(330, 329, 1.6, 0.05, "triangle", 0.35);
+}
+
+function clickSound() {
+  if (!ac || muted) return;
+  tone(900, 180, 0.09, 0.25, "square");
+  tone(150, 60, 0.15, 0.3, "sine");
+}
+
+// المتصفح ما يخليش الصوت يبدا بلا لمسة
+document.addEventListener("pointerdown", startAudio);
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  startAudio();
+  clickSound();
+}, true);
+document.addEventListener("visibilitychange", () => {
+  if (!ac) return;
+  if (document.hidden || muted) ac.suspend();
+  else ac.resume();
+});
 
 // الأسماء تتكتب بـ textContent برك (حماية)
 function el(tag, cls, text) {
@@ -282,7 +432,7 @@ function el(tag, cls, text) {
 }
 
 async function call(action) {
-  busy = true; draw();
+  busy = true; failed = false; draw();
   try {
     const r = await fetch("/api", { method: "POST", body: JSON.stringify({ initData: app.initData, action }) });
     if (!r.ok) throw 0;
@@ -290,14 +440,16 @@ async function call(action) {
     busy = false; draw();
   } catch (e) {
     busy = false; draw();
-    $("status").textContent = "كاين مشكل، عاود حل اللعبة من البوت";
+    failed = true;
+    $("status").textContent = T().error;
   }
 }
 
 function render(d) {
+  data = d;
   $("name").textContent = d.name;
   $("points").textContent = d.points;
-  $("level").textContent = "المستوى " + (1 + Math.floor(d.points / 500));
+  $("level").textContent = T().level + (1 + Math.floor(d.points / 500));
   mining = d.started > 0;
   end = Date.now() + d.left * 1000;
   link = d.link;
@@ -307,8 +459,8 @@ function render(d) {
   $("taskList").replaceChildren(...d.tasks.map((t) => {
     const row = el("div", "card row");
     const info = el("div", "grow");
-    info.append(el("div", "", t.title), el("small", "", "+" + t.reward + " نقطة" + (t.goal > 1 ? " | " + t.have + "/" + t.goal : "")));
-    const b = el("button", "", t.done ? "✅" : "اقبض");
+    info.append(el("div", "", T().task[t.id]), el("small", "", "+" + t.reward + T().points + (t.goal > 1 ? " | " + t.have + "/" + t.goal : "")));
+    const b = el("button", "", t.done ? "✓" : T().claim);
     b.disabled = t.done || t.have < t.goal;
     b.onclick = () => { b.disabled = true; call(t.id); };
     row.append(info, b);
@@ -316,7 +468,7 @@ function render(d) {
   }));
 
   if (d.top) {
-    $("rank").textContent = "ترتيبك: " + d.rank;
+    $("rank").textContent = T().rank + d.rank;
     $("topList").replaceChildren(...d.top.map((u, i) => {
       const row = el("div", "card row");
       row.append(el("b", "gold", ["🥇", "🥈", "🥉"][i] || String(i + 1)), el("div", "grow", u.name), el("b", "gold", u.points));
@@ -330,8 +482,8 @@ function draw() {
   const t = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60]
     .map((n) => String(n).padStart(2, "0")).join(":");
   $("btn").disabled = busy || (mining && left > 0);
-  $("btn").textContent = !mining ? "⛏️ ابدا الحفر" : left > 0 ? t : "🎁 اقبض ${REWARD} نقاط";
-  $("status").textContent = !mining ? "البوس واجد" : left > 0 ? "الذئب راه يحفر..." : "كمل الحفر!";
+  $("btn").textContent = !mining ? T().start : left > 0 ? t : T().collect;
+  if (!failed) $("status").textContent = !mining ? T().ready : left > 0 ? T().digging : T().finished;
 }
 
 document.querySelectorAll("nav button").forEach((b) => {
@@ -343,9 +495,23 @@ document.querySelectorAll("nav button").forEach((b) => {
   };
 });
 $("share").onclick = () => {
-  if (link) app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent("أرواح تلعب معايا Wolf Boss 🐺"));
+  if (link) app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(T().shareText));
 };
 $("btn").onclick = () => call("mine");
+$("lang").onclick = () => {
+  lang = lang === "en" ? "ar" : "en";
+  save("lang", lang);
+  applyLang();
+};
+$("mute").onclick = () => {
+  muted = !muted;
+  save("muted", muted ? "1" : "0");
+  $("mute").classList.toggle("off", muted);
+  if (muted) { if (ac) ac.suspend(); }
+  else startAudio();
+};
+$("mute").classList.toggle("off", muted);
+applyLang();
 call();
 setInterval(() => { if (!busy) draw(); }, 1000);
 </script>
