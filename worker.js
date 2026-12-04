@@ -665,7 +665,7 @@ body[data-page=home] .meta{justify-content:center;gap:14px}
 /* الرئيسية */
 #home.on{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;grid-template-areas:"art art" "chips chips" "cycle cycle" "wallet btn";column-gap:8px;margin:0 -12px;padding:0 12px 10px}
 #home .scene{grid-area:art;width:calc(100% + 32px);max-width:none;height:100%;min-height:0;margin:0 -16px;border-radius:0;filter:none;
-  -webkit-mask:linear-gradient(transparent,#000 9%,#000 72%,transparent);mask:linear-gradient(transparent,#000 9%,#000 72%,transparent)}
+  -webkit-mask:linear-gradient(transparent,#000 4%,#000 74%,transparent);mask:linear-gradient(transparent,#000 4%,#000 74%,transparent)}
 .chips{grid-area:chips;margin:-14px 0 6px;position:relative}
 #status{font-size:13px;color:var(--ivory)}
 .chip{background:none;border:0;padding:0;color:#8b919d;font-size:12px}
