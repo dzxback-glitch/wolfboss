@@ -727,6 +727,19 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 .arrow svg{width:18px;height:18px;fill:none;stroke:var(--ivory);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #swap .cta{width:100%;margin-top:14px;min-height:52px;text-transform:uppercase;letter-spacing:2px}
 .note{margin:12px 4px;font-size:11px;color:#7c828f}
+/* شريط الحفر: 8 خانات، خانة لكل ساعة */
+.chips{justify-content:flex-start}
+.chips .chip{margin-left:auto;padding:2px 10px;border-radius:20px;border:1px solid #ffffff1a}
+#digPct{flex:none;font-size:15px;font-variant-numeric:tabular-nums;color:var(--ivory)}
+.cycle{position:relative;height:14px;margin:0 0 12px;padding:2px;border-radius:8px;background:#0d0f14;box-shadow:inset 0 0 0 1px #ffffff1a}
+.cycle i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#4a6f9e,#8fb0d8 30%,#c21f2e);box-shadow:0 0 12px #c21f2e66}
+.cycle::after{content:"";position:absolute;inset:2px;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 2px),#000 calc(12.5% - 2px) 12.5%);-webkit-mask:linear-gradient(90deg,#000 99%,transparent 99%);mask:linear-gradient(90deg,#000 99%,transparent 99%)}
+#home.working .cycle i::before{content:"";position:absolute;z-index:1;top:0;bottom:0;right:0;width:4px;border-radius:4px;background:#fff;box-shadow:0 0 10px 3px #ffffffaa;animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+#home.ripe .cycle i{background:linear-gradient(90deg,#b8862c,#f7dc93);box-shadow:0 0 14px #d9b45a99}
+#home.ripe #digPct{color:#f7dc93}
+@media (max-height:600px){.cycle{height:10px;margin-bottom:8px}}
+@media (prefers-reduced-motion:reduce){#home.working .cycle i::before{animation:none}}
 </style>
 </head>
 <body data-page="home">
@@ -796,7 +809,7 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
     </g>
     <rect x=".5" y=".5" width="299" height="339" rx="18" fill="none" stroke="#2c303b"/>
   </svg>
-  <div class="chips"><p id="status">...</p><span class="chip"><bdi>+${REWARD} / ${WAIT / 3600}H</bdi></span></div>
+  <div class="chips"><p id="status">...</p><b id="digPct"></b><span class="chip"><bdi>+${REWARD} / ${WAIT / 3600}H</bdi></span></div>
   <div class="bar cycle"><i id="cycle"></i></div>
   <button id="wallet" aria-label="Tonkeeper"><svg viewBox="0 0 24 24"><path d="M3 7h16v13H3zM3 7l13-3v3M15 13.500h4"/></svg><span id="walletText"></span></button>
   <button id="btn" disabled>...</button>
@@ -975,75 +988,98 @@ async function walletClick() {
 }
 
 // الأصوات مصنوعة بالكود (بلا ملفات)
-let ac = null, master = null, muted = load("muted") === "1";
+let ac = null, master = null, bus = null, noise = null, muted = load("muted") === "1";
 
-function tone(freq, endFreq, length, volume, type, delay) {
-  const t = ac.currentTime + (delay || 0);
+// نوتة وحدة ناعمة: تطلع بسرعة وتطفى بالتدريج
+function note(freq, t, length, volume, type, out, attack) {
   const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type;
+  o.type = type || "sine";
   o.frequency.setValueAtTime(freq, t);
-  o.frequency.exponentialRampToValueAtTime(endFreq, t + length);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(volume, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(volume, t + (attack || 0.012));
   g.gain.exponentialRampToValueAtTime(0.0001, t + length);
-  o.connect(g).connect(master);
+  o.connect(g).connect(out || master);
   o.start(t);
   o.stop(t + length + 0.05);
 }
 
-// إيقاع تراب غامق أصلي (مصنوع بالكود)
-function startBeat() {
-  const music = ac.createGain();
-  music.gain.value = 0.45; // خافت
-  music.connect(master);
+// خشخشة خفيفة (للإيقاع)
+function brush(t, length, volume, freq) {
+  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  n.buffer = noise;
+  f.type = "bandpass";
+  f.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(volume, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  n.connect(f).connect(g).connect(bus.music);
+  n.start(t);
+  n.stop(t + length + 0.05);
+}
 
-  const noise = ac.createBuffer(1, ac.sampleRate / 4, ac.sampleRate);
+function setupSound() {
+  master = ac.createGain();
+  master.gain.value = 0.5; // قوة الصوت العامة
+  master.connect(ac.destination);
+
+  noise = ac.createBuffer(1, ac.sampleRate / 2, ac.sampleRate);
   const samples = noise.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
 
-  const voice = (source, t, length, volume, type, cutoff) => {
-    const f = ac.createBiquadFilter(), g = ac.createGain();
-    f.type = type;
-    f.frequency.value = cutoff;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(volume, t + (length > 1 ? 0.4 : 0.005));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    source.connect(f).connect(g).connect(music);
-    source.start(t);
-    source.stop(t + length + 0.05);
-  };
-  const osc = (type, freq) => {
-    const o = ac.createOscillator();
-    o.type = type;
-    o.frequency.value = freq;
-    return o;
-  };
-  const hiss = () => {
-    const n = ac.createBufferSource();
-    n.buffer = noise;
-    return n;
-  };
+  const music = ac.createGain(), echo = ac.createDelay(1), back = ac.createGain(), soft = ac.createBiquadFilter();
+  music.gain.value = 0.55; // الموسيقى خافتة
+  music.connect(master);
+  // صدى خفيف يعطي إحساس الليل
+  echo.delayTime.value = EIGHTH * 1.5;
+  back.gain.value = 0.32;
+  soft.type = "lowpass";
+  soft.frequency.value = 1800;
+  echo.connect(soft).connect(back).connect(echo);
+  back.connect(music);
+  bus = { music, echo };
+}
 
-  const step = 60 / 68 / 4;
-  const roots = [43.65, 43.65, 34.65, 38.89];
-  const chords = [[174.6, 207.7, 261.6], [174.6, 207.7, 261.6], [138.6, 174.6, 207.7], [155.6, 196, 233.1]];
-  let n = 0, next = ac.currentTime + 0.1;
-  setInterval(() => {
-    while (next < ac.currentTime + 0.3) {
-      const s = n % 16, bar = Math.floor(n / 16) % 4;
-      if (s === 0) chords[bar].forEach((f) => voice(osc("sawtooth", f), next, step * 15, 0.045, "lowpass", 700));
-      if (s === 0 || s === 7 || s === 10) {
-        const bass = osc("sine", roots[bar] * 2);
-        bass.frequency.setValueAtTime(roots[bar] * 2, next);
-        bass.frequency.exponentialRampToValueAtTime(roots[bar], next + 0.08);
-        voice(bass, next, step * (s === 0 ? 6 : 3), 0.5, "lowpass", 300);
-      }
-      if (s === 8) voice(hiss(), next, 0.18, 0.2, "bandpass", 1800);
-      if (s % 2 === 0 || (bar === 3 && s > 11)) voice(hiss(), next, 0.04, 0.06, "highpass", 7000);
-      next += step;
-      n++;
-    }
-  }, 50);
+// لحن ليلي هادئ أصلي: بيانو كهربائي، باص دافي، وإيقاع خفيف
+const EIGHTH = 60 / 76 / 2;
+const BARS = [
+  { bass: 73.42, chord: [174.61, 220, 261.63, 329.63] },
+  { bass: 58.27, chord: [146.83, 174.61, 220, 293.66] },
+  { bass: 98, chord: [233.08, 293.66, 349.23, 440] },
+  { bass: 55, chord: [138.59, 196, 220, 329.63] },
+];
+const MELODY = { 3: 587.33, 6: 523.25, 11: 440, 19: 698.46, 22: 659.25, 24: 587.33, 28: 523.25 };
+
+function musicStep(n, t) {
+  const s = n % 8, bar = BARS[Math.floor(n / 8) % 4];
+  if (s === 0 || s === 5) {
+    bar.chord.forEach((f, i) => {
+      const at = t + i * 0.018, long = s === 0 ? EIGHTH * 5 : EIGHTH * 2.6;
+      note(f, at, long, s === 0 ? 0.11 : 0.07, "sine", bus.music);
+      note(f * 2, at, long * 0.5, 0.018, "triangle", bus.music);
+    });
+  }
+  if (s === 0 || s === 3 || s === 6) {
+    const f = s === 6 ? bar.bass * 1.5 : bar.bass;
+    note(f, t, EIGHTH * 2.4, 0.3, "sine", bus.music, 0.03);
+    note(f * 2, t, EIGHTH * 1.2, 0.06, "triangle", bus.music);
+  }
+  if (s === 0 || s === 4) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(110, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.14);
+    g.gain.setValueAtTime(s === 0 ? 0.28 : 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(g).connect(bus.music);
+    o.start(t);
+    o.stop(t + 0.25);
+  }
+  if (s === 2 || s === 6) brush(t, 0.2, 0.09, 2400);
+  brush(t, 0.035, s % 2 ? 0.035 : 0.018, 8000);
+  const lead = MELODY[n % 32];
+  if (lead) {
+    note(lead, t, EIGHTH * 2.2, 0.07, "triangle", bus.music, 0.03);
+    note(lead, t, EIGHTH * 2.2, 0.05, "sine", bus.echo, 0.03);
+  }
 }
 
 function startAudio() {
@@ -1051,22 +1087,32 @@ function startAudio() {
   if (!Ctx || muted) return;
   if (ac) { ac.resume(); return; }
   ac = new Ctx();
-  master = ac.createGain();
-  master.gain.value = 0.3; // قوة الصوت العامة
-  master.connect(ac.destination);
-
-  startBeat();
-
-  // صوت البداية
-  tone(120, 32, 1.8, 0.55, "sine");
-  tone(220, 219, 1.4, 0.07, "sawtooth", 0.1);
-  tone(330, 329, 1.6, 0.05, "triangle", 0.35);
+  setupSound();
+  let n = 0, next = ac.currentTime + 0.15;
+  setInterval(() => {
+    while (next < ac.currentTime + 0.3) {
+      musicStep(n++, next);
+      next += EIGHTH;
+    }
+  }, 50);
 }
 
+// نقرة ناعمة قصيرة
 function clickSound() {
   if (!ac || muted) return;
-  tone(900, 180, 0.09, 0.25, "square");
-  tone(150, 60, 0.15, 0.3, "sine");
+  const t = ac.currentTime;
+  note(1180, t, 0.05, 0.22, "sine", master, 0.003);
+  note(590, t, 0.08, 0.16, "sine", master, 0.003);
+}
+
+// رنة العملات كي يزيدو النقاط
+function rewardSound(delay) {
+  if (!ac || muted) return;
+  [880, 1108.73, 1318.51, 1760].forEach((f, i) => {
+    const t = ac.currentTime + delay + i * 0.07;
+    note(f, t, 0.45, 0.2, "sine", master, 0.005);
+    note(f * 2.01, t, 0.18, 0.05, "sine", master, 0.003);
+  });
 }
 
 // المتصفح ما يخليش الصوت يبدا بلا لمسة
@@ -1105,7 +1151,6 @@ function turnWheel(spin) {
   angle = Math.ceil(angle / 360) * 360 + 360 * 5 + (360 - (spin.index * 45 + 22.5));
   $("wheel").style.transform = "rotate(" + angle + "deg)";
   return new Promise((done) => setTimeout(() => {
-    if (ac && !muted) [523, 659, 784].forEach((f, i) => tone(f, f, 0.4, 0.2, "triangle", i * 0.09));
     done();
   }, 4100));
 }
@@ -1122,6 +1167,7 @@ function showPoints(value) {
     return;
   }
   buzz("success");
+  rewardSound(0.75);
   fly(value - from);
   const began = performance.now();
   const step = (now) => {
@@ -1286,7 +1332,9 @@ function draw() {
   $("btn").disabled = busy || (mining && left > 0);
   $("home").classList.toggle("ripe", mining && left === 0);
   $("home").classList.toggle("working", mining && left > 0);
-  $("cycle").style.width = (mining ? 100 - left * 100 / ${WAIT} : 0) + "%";
+  const done = mining ? 100 - left * 100 / ${WAIT} : 0;
+  $("cycle").style.width = done + "%";
+  $("digPct").textContent = mining ? Math.floor(done) + "%" : "";
   $("btn").textContent = !mining ? T().start : left > 0 ? t : T().collect;
   if (!failed) $("status").textContent = !mining ? T().ready : left > 0 ? T().digging : T().finished;
 }
