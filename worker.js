@@ -91,10 +91,46 @@ async function welcome(env, msg, origin) {
   if (!res.ok) await tg(env, "sendMessage", { ...base, text });
 }
 
+// تحديث قاعدة البيانات وحدها: كي تزيد خانة جديدة، زيدها هنا
+const COLUMNS = [
+  "referrer INTEGER", "ref_paid INTEGER DEFAULT 0", "friends INTEGER DEFAULT 0",
+  "cycles INTEGER DEFAULT 0", "daily INTEGER DEFAULT 0", "done INTEGER DEFAULT 0", "lv INTEGER DEFAULT 1",
+  "notified INTEGER DEFAULT 0", "banned INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0",
+  "streak INTEGER DEFAULT 0", "spun INTEGER DEFAULT 0",
+];
+
+async function migrate(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, points INTEGER DEFAULT 0, started INTEGER DEFAULT 0)"
+  ).run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)").run();
+  const have = new Set((await env.DB.prepare("SELECT name FROM pragma_table_info('users')").all()).results.map((c) => c.name));
+  for (const col of COLUMNS) {
+    if (have.has(col.split(" ")[0])) continue;
+    try {
+      await env.DB.prepare(`ALTER TABLE users ADD COLUMN ${col}`).run();
+    } catch (e) {
+      if (!String(e).includes("duplicate column")) throw e;
+    }
+  }
+}
+
+// مرة وحدة لكل نسخة تشتغل من الـWorker
+const ready = new WeakMap();
+function ensureSchema(env) {
+  if (!ready.has(env.DB)) {
+    ready.set(env.DB, migrate(env).catch((e) => {
+      ready.delete(env.DB);
+      throw e;
+    }));
+  }
+  return ready.get(env.DB);
+}
+
 export default {
   // تتنادى كل دقيقة من Cron
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runCron(env, tg, WAIT, REWARD));
+    ctx.waitUntil(ensureSchema(env).then(() => runCron(env, tg, WAIT, REWARD)));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -102,26 +138,13 @@ export default {
 
     // افتح هاد الرابط مرة وحدة: ينشئ الجدول ويربط البوت
     if (url.pathname === "/setup") {
-      await env.DB.prepare(
-        "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, points INTEGER DEFAULT 0, started INTEGER DEFAULT 0)"
-      ).run();
-      for (const col of [
-        "referrer INTEGER", "ref_paid INTEGER DEFAULT 0", "friends INTEGER DEFAULT 0",
-        "cycles INTEGER DEFAULT 0", "daily INTEGER DEFAULT 0", "done INTEGER DEFAULT 0", "lv INTEGER DEFAULT 1",
-        "streak INTEGER DEFAULT 0", "spun INTEGER DEFAULT 0",
-        "notified INTEGER DEFAULT 0", "banned INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0",
-      ]) {
-        try {
-          await env.DB.prepare(`ALTER TABLE users ADD COLUMN ${col}`).run();
-        } catch (e) {
-          if (!String(e).includes("duplicate column")) throw e;
-        }
-      }
-      await env.DB.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)").run();
+      await migrate(env);
       await setSetting(env, "origin", url.origin); // الإشعارات تحتاج رابط اللعبة
       const r = await tg(env, "setWebhook", { url: `${url.origin}/hook`, secret_token: hookSecret });
       return new Response(await r.text());
     }
+
+    if (url.pathname === "/hook" || url.pathname === "/api") await ensureSchema(env);
 
     if (url.pathname === "/hook" && req.method === "POST") {
       if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== hookSecret)
