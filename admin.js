@@ -100,6 +100,17 @@ export async function handleAdmin(env, tg, msg) {
   return true;
 }
 
+// "ok" وصلت، "retry" نعاودو من بعد، "gone" اللاعب حبس البوت
+async function send(env, tg, body) {
+  try {
+    const res = await tg(env, "sendMessage", body);
+    if (res.ok) return "ok";
+    return res.status === 429 || res.status >= 500 ? "retry" : "gone";
+  } catch (e) {
+    return "retry";
+  }
+}
+
 // تخدم كل دقيقة (Cron)
 export async function runCron(env, tg, wait, reward) {
   const origin = await getSetting(env, "origin");
@@ -113,12 +124,18 @@ export async function runCron(env, tg, wait, reward) {
        SELECT id FROM users WHERE started > 0 AND started <= ? AND notified != started AND banned = 0 LIMIT ?
      ) RETURNING id`
   ).bind(now - wait, BATCH).all();
+  const failed = [];
   for (const u of due.results) {
-    await tg(env, "sendMessage", {
+    const result = await send(env, tg, {
       chat_id: u.id,
       text: `🐺 Your dig is complete! Claim your ${reward} points.`,
       reply_markup: markup,
     });
+    if (result === "retry") failed.push(u.id);
+  }
+  if (failed.length) {
+    await env.DB.prepare(`UPDATE users SET notified = 0 WHERE id IN (${failed.map(() => "?").join(",")})`)
+      .bind(...failed).run();
   }
 
   const body = await getSetting(env, "broadcast");
@@ -131,7 +148,11 @@ export async function runCron(env, tg, wait, reward) {
     if (env.ADMIN_ID) await tg(env, "sendMessage", { chat_id: Number(env.ADMIN_ID), text: "✅ كمل إرسال الإعلان" });
     return;
   }
-  // نسجلو المكان قبل الإرسال باش ما تتكررش الرسالة
-  await setSetting(env, "cursor", results[results.length - 1].id);
-  for (const u of results) await tg(env, "sendMessage", { chat_id: u.id, text: body, reply_markup: markup });
+  // نحبسو عند أول مشكل مؤقت، ونكملو منو في الدقيقة الجاية
+  let last = null;
+  for (const u of results) {
+    if ((await send(env, tg, { chat_id: u.id, text: body, reply_markup: markup })) === "retry") break;
+    last = u.id;
+  }
+  if (last !== null) await setSetting(env, "cursor", last);
 }

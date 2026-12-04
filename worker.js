@@ -119,6 +119,14 @@ async function migrate(env) {
       if (!String(e).includes("duplicate column")) throw e;
     }
   }
+  // فهارس باش ما نقراوش كل اللاعبين في كل طلب
+  for (const index of [
+    "idx_users_referrer ON users (referrer)",
+    "idx_users_due ON users (started) WHERE started > 0 AND notified != started",
+    "idx_users_season ON users (points - season_base DESC, id) WHERE banned = 0",
+  ]) {
+    await env.DB.prepare(`CREATE INDEX IF NOT EXISTS ${index}`).run();
+  }
 }
 
 // مرة وحدة لكل نسخة تشتغل من الـWorker
@@ -173,6 +181,9 @@ export default {
     // افتح هاد الرابط مرة وحدة: ينشئ الجدول ويربط البوت
     if (url.pathname === "/setup") {
       await migrate(env);
+      // بعد أول إعداد، ما يقدر حتى واحد يحول البوت لرابط آخر
+      const saved = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'origin'").first())?.value;
+      if (saved && saved !== url.origin) return new Response("forbidden", { status: 403 });
       await setSetting(env, "origin", url.origin); // الإشعارات تحتاج رابط اللعبة
       const r = await tg(env, "setWebhook", { url: `${url.origin}/hook`, secret_token: hookSecret });
       return new Response(await r.text());
