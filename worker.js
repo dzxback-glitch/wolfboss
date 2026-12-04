@@ -103,6 +103,7 @@ const COLUMNS = [
   "notified INTEGER DEFAULT 0", "banned INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0",
   "streak INTEGER DEFAULT 0", "spun INTEGER DEFAULT 0",
   "season_base INTEGER DEFAULT 0", // نقاط اللاعب في بداية الموسم
+  "photo TEXT", // رابط صورة تلقرام باش تبان في الترتيب
 ];
 
 async function migrate(env) {
@@ -218,7 +219,8 @@ export default {
 
       await env.DB.prepare("INSERT OR IGNORE INTO users (id, name) VALUES (?, ?)")
         .bind(user.id, user.first_name).run();
-      const me = await env.DB.prepare("UPDATE users SET seen = ? WHERE id = ? AND banned = 0").bind(now, user.id).run();
+      const photo = String(user.photo_url || "").startsWith("https://") ? user.photo_url : null;
+      const me = await env.DB.prepare("UPDATE users SET seen = ?, photo = ? WHERE id = ? AND banned = 0").bind(now, photo, user.id).run();
       if (!me.meta.changes) return new Response("banned", { status: 403 });
 
       let notice = "", levelUp = null, spin = null;
@@ -303,7 +305,7 @@ export default {
       if (action === "top") {
         // ما نبعثوش الـID تاع اللاعبين
         top = (await env.DB.prepare(
-          "SELECT name, points - season_base AS score FROM users WHERE banned = 0 ORDER BY score DESC, id LIMIT 20"
+          "SELECT name, photo, points - season_base AS score FROM users WHERE banned = 0 ORDER BY score DESC, id LIMIT 20"
         ).all()).results;
         const mine = (await env.DB.prepare("SELECT points - season_base AS score FROM users WHERE id = ?").bind(user.id).first()).score;
         rank = (await env.DB.prepare(
@@ -536,21 +538,34 @@ nav button{font-size:11px;font-weight:500}
 .duo .card{margin:4px 0}
 .big{font-size:26px;font-weight:700}
 /* المتصدرين */
-.season{border-top-color:#8a1a24;background:linear-gradient(160deg,#17070a,#050507)}
-#timer{font-size:26px;font-weight:700;letter-spacing:2px;color:#f0e6e8;font-variant-numeric:tabular-nums}
-#podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin:18px 0 8px}
-.spot{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:16px 16px 8px 8px;background:linear-gradient(180deg,#12141b,#050507);border:1px solid #ffffff12;min-width:0}
-.spot .medal{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;font-size:18px;font-weight:700;border:2px solid currentColor;background:#050609}
-.spot .who-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
-.spot b{font-size:16px}
-.first{order:2;min-height:158px;color:#d9b45a;border-color:#6b5420;box-shadow:0 0 24px #6b542055}
-.second{order:1;min-height:136px;color:#aab6c8}
-.third{order:3;min-height:122px;color:#b87a4e}
-.spot .who-name,.spot b{color:#e6e8ee}
-.spot small.prize,.line small{color:#b99650}
-.line{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;margin:5px 0;border-radius:12px;background:#08090d;border:1px solid #ffffff0d}
-.line .no{width:24px;color:#6f7686;font-weight:700}
+.season{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:0;padding:7px;border-top-color:#8a1a24;background:radial-gradient(circle at 50% 0,#3a0d14,transparent 70%),linear-gradient(160deg,#17070a,#050507)}
+.cup{position:absolute;left:14px;top:50%;margin-top:-15px;width:30px;height:30px;fill:none;stroke:#d9b45a;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px #d9b45a88)}
+#timer{font-size:24px;font-weight:700;letter-spacing:2px;color:#f0e6e8;font-variant-numeric:tabular-nums}
+.pic{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;overflow:hidden;font-size:15px;font-weight:700;color:#e6e8ee;background:linear-gradient(145deg,#2a3142,#12070a)}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end;margin:30px 0 10px;padding:0 2px}
+.spot{display:flex;flex-direction:column;align-items:center;min-width:0}
+.face{position:relative;margin-bottom:12px}
+.face .pic{width:62px;height:62px;font-size:24px;border:2px solid var(--c);box-shadow:0 0 18px -2px var(--c)}
+.medal{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;background:#050609;border:2px solid currentColor}
+.spot .who-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#e6e8ee;margin-bottom:6px}
+.step{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px 14px 4px 4px;border:1px solid #ffffff12;border-top:2px solid currentColor;background:linear-gradient(180deg,#171a22,#050507)}
+.step b{font-size:17px;color:#f0f2f6}
+.spot small.prize{color:#b99650}
+.first{order:2;--c:#d9b45a;color:var(--c)}
+.first .step{height:86px;background:linear-gradient(180deg,#2a2110,#060504)}
+.first .face .pic{width:80px;height:80px;font-size:30px}
+.first .face::before{content:"";position:absolute;left:50%;top:-20px;width:34px;height:18px;margin-left:-17px;background:#d9b45a;clip-path:polygon(0 100%,0 15%,25% 55%,50% 0,75% 55%,100% 15%,100% 100%)}
+.second{order:1;--c:#aab6c8;color:var(--c)}
+.second .step{height:68px}
+.third{order:3;--c:#b87a4e;color:var(--c)}
+.third .step{height:56px}
+.line small{padding:1px 8px;border-radius:20px;color:#d9b45a;background:#d9b45a14}
+.line small:empty{display:none}
+.line{display:flex;align-items:center;gap:10px;text-align:left;padding:7px 12px;margin:5px 0;border-radius:14px;background:linear-gradient(90deg,#0e1016,#07080b);border:1px solid #ffffff0d}
+.line .no{width:20px;text-align:center;color:#6f7686;font-weight:700}
 .line .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line b{min-width:34px;text-align:right}
 .me{position:sticky;bottom:0;display:flex;justify-content:space-between;border-color:#8a1a24;background:#14060a}
 /* مقاسات التيليفون */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -704,6 +719,7 @@ html[lang=ar] #splash p{letter-spacing:0}
 
 <section class="page" id="top">
   <div class="card season">
+    <svg class="cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 01-10 0zM7 6H3q0 5 4 5M17 6h4q0 5-4 5M12 15v5M8 21h8"/></svg>
     <small data-t="seasonEnds"></small>
     <div id="timer"><bdi>--</bdi></div>
     <small data-t="seasonNote"></small>
@@ -974,6 +990,20 @@ async function call(action) {
   }
 }
 
+// صورة اللاعب، وإذا ما عندوش (ولا ما تحملتش) نبينو أول حرف من اسمو
+function avatar(u) {
+  const box = el("span", "pic", Array.from(u.name || "?")[0].toUpperCase());
+  if (u.photo) {
+    const img = el("img");
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => img.remove();
+    img.src = u.photo;
+    box.append(img);
+  }
+  return box;
+}
+
 function render(d) {
   data = d;
   $("name").textContent = d.name;
@@ -1034,13 +1064,17 @@ function render(d) {
     $("myScore").textContent = d.season.score;
     $("podium").replaceChildren(...d.top.slice(0, 3).map((u, i) => {
       const spot = el("div", "spot " + ["first", "second", "third"][i]);
-      spot.append(el("span", "medal", i + 1), el("span", "who-name", u.name), el("b", "", u.score), el("small", "prize", "+" + d.season.prizes[i]));
+      const face = el("div", "face");
+      face.append(avatar(u), el("span", "medal", i + 1));
+      const step = el("div", "step");
+      step.append(el("b", "", u.score), el("small", "prize", "+" + d.season.prizes[i]));
+      spot.append(face, el("span", "who-name", u.name), step);
       return spot;
     }));
     $("topList").replaceChildren(...d.top.slice(3).map((u, i) => {
       const line = el("div", "line");
       const prize = d.season.prizes[i + 3];
-      line.append(el("span", "no", i + 4), el("span", "grow", u.name), el("small", "", prize ? "+" + prize : ""), el("b", "", u.score));
+      line.append(el("span", "no", i + 4), avatar(u), el("span", "grow", u.name), el("small", "", prize ? "+" + prize : ""), el("b", "", u.score));
       return line;
     }));
     $("winners").hidden = !d.season.winners.length;
