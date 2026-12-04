@@ -224,14 +224,42 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:3px;border-
 nav button.on{border-color:#7d1d26;background:linear-gradient(180deg,#2a0d13,#11090d);box-shadow:0 0 14px #b3262f55}
 nav button.on svg{color:#e0525d}
 #name{padding:0 56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* بطاقة اللاعب */
+.profile{padding:12px;margin-top:0;border-color:#3a1a22;background:linear-gradient(135deg,#1a1d27,#0b0c11 55%,#21090e)}
+.who{display:flex;align-items:center;gap:10px;text-align:start}
+.avatar{position:relative;flex:none;width:56px;height:56px;border-radius:50%;padding:2px;background:linear-gradient(135deg,#8fb0d8,#1d212a 50%,#d0414c);box-shadow:0 0 14px #b3262f66}
+.avatar span,.avatar img{display:block;width:100%;height:100%;border-radius:50%;background:#0b0d13;object-fit:cover}
+.avatar span{line-height:52px;text-align:center;font-size:24px;font-weight:bold}
+.avatar img{position:absolute;inset:2px;width:52px;height:52px}
+.avatar img[hidden]{display:none}
+.info{flex:1;min-width:0}
+#name{padding:0;font-size:18px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;margin-top:4px;padding:2px 10px;font-size:12px;border-radius:20px;border:1px solid #7d1d26;background:#2a0d13;color:#ff9aa2}
+.tool{position:static;flex:none}
+.stats{display:flex;align-items:flex-end;gap:16px;margin-top:10px;padding-top:8px;border-top:1px solid #ffffff12;text-align:start}
+#points{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.progress{flex:1;text-align:end}
+.bar{height:7px;margin:6px 0 4px;border-radius:7px;background:#ffffff12;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#5c0d15,#e0525d);transition:width .6s}
+.scene{max-height:46vh}
+/* التنفس */
+.breathe{transform-origin:150px 340px;animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.028)}}
 </style>
 </head>
 <body>
-<div class="card top">
-  <button class="tool" id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="cross" d="M16 9l5 6M21 9l-5 6"/></svg></button>
-  <button class="tool" id="lang">العربية</button>
-  <div id="name">...</div><div id="points" class="gold">0</div><small id="level"></small>
-</div>
+<header class="card profile">
+  <div class="who">
+    <div class="avatar"><span id="initial">🐺</span><img id="photo" alt="" referrerpolicy="no-referrer" hidden></div>
+    <div class="info"><div id="name">...</div><span class="badge" id="level"></span></div>
+    <button class="tool" id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="cross" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+    <button class="tool" id="lang">العربية</button>
+  </div>
+  <div class="stats">
+    <div><small data-t="balance"></small><div id="points" class="gold">0</div></div>
+    <div class="progress"><small><span data-t="next"></span> <bdi id="step">0 / 500</bdi></small><div class="bar"><i id="fill"></i></div></div>
+  </div>
+</header>
 
 <section class="page on" id="home">
   <svg class="scene" viewBox="0 0 300 340" role="img" aria-label="ذئب بكوستيم أسود ونظارات سوداء">
@@ -253,7 +281,7 @@ nav button.on svg{color:#e0525d}
       <path d="M9 190h4v7h-4zM34 146h4v7h-4zM34 168h4v7h-4zM74 166h4v7h-4zM216 178h4v7h-4zM240 136h4v7h-4zM240 160h4v7h-4zM284 158h4v7h-4zM284 196h4v7h-4z" fill="#a8803a" opacity=".55"/>
       <rect width="300" height="340" fill="url(#cold)"/><rect width="300" height="340" fill="url(#hot)"/>
       <path d="M0 0l-6 20M47 83l-6 20M94 166l-6 20M141 249l-6 20M188 32l-6 20M235 115l-6 20M282 198l-6 20M29 281l-6 20M76 64l-6 20M123 147l-6 20M170 230l-6 20M217 13l-6 20M264 96l-6 20M11 179l-6 20M58 262l-6 20M105 45l-6 20M152 128l-6 20M199 211l-6 20M246 294l-6 20M293 77l-6 20M40 160l-6 20M87 243l-6 20M134 26l-6 20M181 109l-6 20M228 192l-6 20M275 275l-6 20M22 58l-6 20M69 141l-6 20M116 224l-6 20M163 7l-6 20M210 90l-6 20M257 173l-6 20M4 256l-6 20M51 39l-6 20M98 122l-6 20M145 205l-6 20M192 288l-6 20M239 71l-6 20" stroke="#9fb6d6" stroke-width=".7" opacity=".16"/>
-      <path d="M116 200L150 340L184 200Z" fill="#0e1015"/>
+      <g class="breathe"><path d="M116 200L150 340L184 200Z" fill="#0e1015"/>
       <path d="M0 340V300Q8 258 58 240L112 214L150 340Z" fill="url(#suit)"/><path d="M112 212L150 330L120 292L96 262L108 254L90 240Z" fill="url(#lapel)"/><path d="M116 208L150 238L132 260L108 222Z" fill="#181b22"/><g transform="translate(300 0) scale(-1 1)"><path d="M0 340V300Q8 258 58 240L112 214L150 340Z" fill="url(#suit)"/><path d="M112 212L150 330L120 292L96 262L108 254L90 240Z" fill="url(#lapel)"/><path d="M116 208L150 238L132 260L108 222Z" fill="#181b22"/></g>
       <path d="M140 232L160 232L156 248L144 248Z" fill="#2b2f3a"/>
       <path d="M144 248L156 248L166 318L150 340L134 318Z" fill="#05060a" stroke="#2f3441" stroke-width="1"/>
@@ -270,7 +298,7 @@ nav button.on svg{color:#e0525d}
       <path d="M234 20L208 38L174 72M210 112L234 20M210 91L218 130L238 156L220 156L244 184L216 180L228 208L200 198" fill="none" stroke="#b3262f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M242 241Q290 258 299 298M242 241L194 218M184 236L204 262L180 292" fill="none" stroke="#b3262f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M205 270L222 263L228 268L236 264L233 275Z" fill="#7d141d"/>
-      <rect width="300" height="340" fill="url(#shade)"/>
+      </g><rect width="300" height="340" fill="url(#shade)"/>
     </g>
     <rect x=".5" y=".5" width="299" height="339" rx="18" fill="none" stroke="#2c303b"/>
   </svg>
@@ -304,7 +332,7 @@ let end = 0, mining = false, busy = false, link = "", data = null, failed = fals
 
 const TEXT = {
   en: {
-    other: "العربية", level: "Level ", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
+    other: "العربية", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
     tasksTitle: "TASKS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
     inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
     inviteCap: "Limit: ${REF_MAX} friends", activeFriends: "Your active friends", share: "Send invite",
@@ -314,7 +342,7 @@ const TEXT = {
     task: { daily: "Daily reward", mine5: "Finish 5 digs", friends3: "Bring 3 active friends" },
   },
   ar: {
-    other: "English", level: "المستوى ", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
+    other: "English", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
     inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
     inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", activeFriends: "أصدقاؤك النشطون", share: "إرسال الدعوة",
@@ -448,6 +476,9 @@ async function call(action) {
 function render(d) {
   data = d;
   $("name").textContent = d.name;
+  if ($("initial").textContent === "🐺" && d.name) $("initial").textContent = Array.from(d.name)[0];
+  $("step").textContent = (d.points % 500) + " / 500";
+  $("fill").style.width = (d.points % 500) / 5 + "%";
   $("points").textContent = d.points;
   $("level").textContent = T().level + (1 + Math.floor(d.points / 500));
   mining = d.started > 0;
@@ -511,6 +542,12 @@ $("mute").onclick = () => {
   else startAudio();
 };
 $("mute").classList.toggle("off", muted);
+// صورة تلقرام (إذا ما كانتش يبان أول حرف من الاسم)
+const photo = app.initDataUnsafe && app.initDataUnsafe.user && app.initDataUnsafe.user.photo_url;
+if (photo) {
+  $("photo").onload = () => { $("photo").hidden = false; };
+  $("photo").src = photo;
+}
 applyLang();
 call();
 setInterval(() => { if (!busy) draw(); }, 1000);
