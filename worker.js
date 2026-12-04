@@ -1,6 +1,8 @@
 // Wolf Boss - المرحلة 2 (Cloudflare Worker + D1)
 // المطلوب: Secret اسمو BOT_TOKEN و D1 binding اسمو DB
 
+import { handleAdmin, runCron, setSetting } from "./admin.js";
+
 const WAIT = 8 * 60 * 60; // مدة الحفر بالثواني
 const REWARD = 40;        // النقاط في كل دورة
 const REF_REWARD = 50;    // مكافأة كل صاحب نشيط
@@ -56,11 +58,15 @@ async function payReferrer(env, id) {
   ).bind(id).run();
   if (!first.meta.changes) return;
   await env.DB.prepare(
-    "UPDATE users SET points = points + ?, friends = friends + 1 WHERE id = (SELECT referrer FROM users WHERE id = ?) AND friends < ?"
+    "UPDATE users SET points = points + ?, friends = friends + 1 WHERE id = (SELECT referrer FROM users WHERE id = ?) AND friends < ? AND banned = 0"
   ).bind(REF_REWARD, id, REF_MAX).run();
 }
 
 export default {
+  // تتنادى كل دقيقة من Cron
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runCron(env, tg, WAIT, REWARD));
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     const hookSecret = hex(await hmac(enc.encode(env.BOT_TOKEN), "webhook"));
@@ -73,6 +79,7 @@ export default {
       for (const col of [
         "referrer INTEGER", "ref_paid INTEGER DEFAULT 0", "friends INTEGER DEFAULT 0",
         "cycles INTEGER DEFAULT 0", "daily INTEGER DEFAULT 0", "done INTEGER DEFAULT 0", "lv INTEGER DEFAULT 1",
+        "notified INTEGER DEFAULT 0", "banned INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0",
       ]) {
         try {
           await env.DB.prepare(`ALTER TABLE users ADD COLUMN ${col}`).run();
@@ -80,6 +87,8 @@ export default {
           if (!String(e).includes("duplicate column")) throw e;
         }
       }
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)").run();
+      await setSetting(env, "origin", url.origin); // الإشعارات تحتاج رابط اللعبة
       const r = await tg(env, "setWebhook", { url: `${url.origin}/hook`, secret_token: hookSecret });
       return new Response(await r.text());
     }
@@ -89,6 +98,7 @@ export default {
         return new Response("no", { status: 403 });
       const update = await req.json();
       const msg = update.message;
+      if (msg?.chat.type === "private" && (await handleAdmin(env, tg, msg))) return new Response("ok");
       if (msg?.text?.startsWith("/start") && msg.chat.type === "private") {
         // الدعوة تتحسب غير للاعب الجديد
         const ref = Number((msg.text.split(" ")[1] || "").replace("ref_", ""));
@@ -113,6 +123,8 @@ export default {
 
       await env.DB.prepare("INSERT OR IGNORE INTO users (id, name) VALUES (?, ?)")
         .bind(user.id, user.first_name).run();
+      const me = await env.DB.prepare("UPDATE users SET seen = ? WHERE id = ? AND banned = 0").bind(now, user.id).run();
+      if (!me.meta.changes) return new Response("banned", { status: 403 });
 
       let notice = "", levelUp = null;
       if (action === "mine") {
@@ -175,9 +187,9 @@ export default {
       let top, rank;
       if (action === "top") {
         // ما نبعثوش الـID تاع اللاعبين
-        top = (await env.DB.prepare("SELECT name, points FROM users ORDER BY points DESC, id LIMIT 20").all()).results;
+        top = (await env.DB.prepare("SELECT name, points FROM users WHERE banned = 0 ORDER BY points DESC, id LIMIT 20").all()).results;
         rank = (await env.DB.prepare(
-          "SELECT COUNT(*) + 1 AS r FROM users WHERE points > ? OR (points = ? AND id < ?)"
+          "SELECT COUNT(*) + 1 AS r FROM users WHERE banned = 0 AND (points > ? OR (points = ? AND id < ?))"
         ).bind(row.points, row.points, user.id).first()).r;
       }
 

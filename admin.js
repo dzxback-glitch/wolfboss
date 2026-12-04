@@ -1,0 +1,137 @@
+// إشعارات الحفر + لوحة الأدمن
+// ADMIN_ID: الـID تاعك في تلقرام (يتحط Secret في Cloudflare)
+
+const BATCH = 20; // رسائل في كل دقيقة لكل نوع (حدود الخطة المجانية)
+
+const getSetting = async (env, key) =>
+  (await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first())?.value;
+export const setSetting = (env, key, value) =>
+  env.DB.prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+    .bind(key, String(value)).run();
+const delSetting = (env, key) => env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(key).run();
+
+const HELP = `🛠 Wolf Boss Admin
+
+/stats الإحصائيات
+/find ID معلومات لاعب
+/inviters أكثر اللاعبين دعوة
+/ban ID حظر
+/unban ID رفع الحظر
+/broadcast النص : تحضير إعلان
+/send تأكيد الإرسال
+/cancel إلغاء الإعلان`;
+
+// ترجع true إذا كانت الرسالة أمر أدمن
+export async function handleAdmin(env, tg, msg) {
+  const text = (msg.text || "").trim();
+  const cmd = text.split(/\s+/)[0];
+  const reply = (t) => tg(env, "sendMessage", { chat_id: msg.chat.id, text: t });
+
+  if (cmd === "/id") {
+    await reply(`ID: ${msg.from.id}`);
+    return true;
+  }
+  const commands = ["/admin", "/stats", "/find", "/inviters", "/ban", "/unban", "/broadcast", "/send", "/cancel"];
+  if (!commands.includes(cmd)) return false;
+  // غير الأدمن: ما نردو بوالو
+  if (!env.ADMIN_ID || String(msg.from.id) !== String(env.ADMIN_ID).trim()) return true;
+
+  const id = Number(text.split(/\s+/)[1]);
+  const now = Math.floor(Date.now() / 1000);
+
+  if (cmd === "/admin") await reply(HELP);
+
+  if (cmd === "/stats") {
+    const s = await env.DB.prepare(
+      `SELECT COUNT(*) AS total, COALESCE(SUM(seen > ?), 0) AS active, COALESCE(SUM(started > 0), 0) AS digging,
+       COALESCE(SUM(points), 0) AS points, COALESCE(SUM(banned), 0) AS banned FROM users`
+    ).bind(now - 86400).first();
+    await reply(`👥 اللاعبين: ${s.total}\n🟢 نشيطين (24 ساعة): ${s.active}\n⛏ يحفرو: ${s.digging}\n💰 مجموع النقاط: ${s.points}\n⛔ محظورين: ${s.banned}`);
+  }
+
+  if (cmd === "/find") {
+    const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(id).first();
+    await reply(u
+      ? `👤 ${u.name}\nID: ${u.id}\nالنقاط: ${u.points}\nالمستوى: ${u.lv}\nالحفر: ${u.cycles}\nالأصحاب: ${u.friends}\nدعاه: ${u.referrer ?? "-"}\nمحظور: ${u.banned ? "إيه" : "لا"}`
+      : "ما لقيتش هاد اللاعب. اكتب: /find ID");
+  }
+
+  if (cmd === "/inviters") {
+    // المدعوين اللي حفرو مرة وحدة برك ممكن يكونو حسابات مزيفة
+    const { results } = await env.DB.prepare(
+      `SELECT r.id, r.name, r.friends, (SELECT COUNT(*) FROM users u WHERE u.referrer = r.id AND u.cycles <= 1) AS weak
+       FROM users r WHERE r.friends > 0 ORDER BY r.friends DESC LIMIT 10`
+    ).all();
+    await reply(results.length
+      ? results.map((r) => `${r.name} (${r.id}): ${r.friends} أصحاب، ${r.weak} غير نشيطين`).join("\n")
+      : "مازال حتى واحد ما جاب أصحاب.");
+  }
+
+  if (cmd === "/ban" || cmd === "/unban") {
+    const r = await env.DB.prepare("UPDATE users SET banned = ? WHERE id = ?").bind(cmd === "/ban" ? 1 : 0, id).run();
+    await reply(r.meta.changes ? "✅ تم" : "ما لقيتش هاد اللاعب.");
+  }
+
+  if (cmd === "/broadcast") {
+    const body = text.slice(cmd.length).trim();
+    if (!body) await reply("اكتب: /broadcast النص تاعك");
+    else {
+      await setSetting(env, "draft", body);
+      await reply(`معاينة:\n\n${body}\n\nابعث /send للتأكيد ولا /cancel للإلغاء`);
+    }
+  }
+
+  if (cmd === "/send") {
+    const draft = await getSetting(env, "draft");
+    if (!draft) await reply("ما كاين حتى إعلان محضر.");
+    else if (await getSetting(env, "broadcast")) await reply("كاين إعلان راه يتبعث. استنى ولا /cancel");
+    else {
+      await setSetting(env, "broadcast", draft);
+      await setSetting(env, "cursor", 0);
+      await delSetting(env, "draft");
+      await reply(`🚀 بدا الإرسال (${BATCH} لاعب في الدقيقة)`);
+    }
+  }
+
+  if (cmd === "/cancel") {
+    for (const key of ["draft", "broadcast", "cursor"]) await delSetting(env, key);
+    await reply("تم الإلغاء.");
+  }
+  return true;
+}
+
+// تخدم كل دقيقة (Cron)
+export async function runCron(env, tg, wait, reward) {
+  const origin = await getSetting(env, "origin");
+  if (!origin) return;
+  const markup = { inline_keyboard: [[{ text: "🎮 Play", web_app: { url: origin } }]] };
+  const now = Math.floor(Date.now() / 1000);
+
+  // إشعار "الحفر كمل" مرة وحدة لكل دورة
+  const due = await env.DB.prepare(
+    `UPDATE users SET notified = started WHERE id IN (
+       SELECT id FROM users WHERE started > 0 AND started <= ? AND notified != started AND banned = 0 LIMIT ?
+     ) RETURNING id`
+  ).bind(now - wait, BATCH).all();
+  for (const u of due.results) {
+    await tg(env, "sendMessage", {
+      chat_id: u.id,
+      text: `🐺 Your dig is complete! Claim your ${reward} points.`,
+      reply_markup: markup,
+    });
+  }
+
+  const body = await getSetting(env, "broadcast");
+  if (!body) return;
+  const { results } = await env.DB.prepare("SELECT id FROM users WHERE id > ? AND banned = 0 ORDER BY id LIMIT ?")
+    .bind(Number(await getSetting(env, "cursor")) || 0, BATCH).all();
+  if (!results.length) {
+    await delSetting(env, "broadcast");
+    await delSetting(env, "cursor");
+    if (env.ADMIN_ID) await tg(env, "sendMessage", { chat_id: Number(env.ADMIN_ID), text: "✅ كمل إرسال الإعلان" });
+    return;
+  }
+  // نسجلو المكان قبل الإرسال باش ما تتكررش الرسالة
+  await setSetting(env, "cursor", results[results.length - 1].id);
+  for (const u of results) await tg(env, "sendMessage", { chat_id: u.id, text: body, reply_markup: markup });
+}

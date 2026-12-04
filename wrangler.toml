@@ -7,3 +7,6 @@ workers_dev = true
 binding = "DB"
 database_name = "wolfboss"
 database_id = "48b18529-2fff-4195-9ded-0622a9798637"
+
+[triggers]
+crons = ["* * * * *"]
