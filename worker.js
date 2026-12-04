@@ -19,6 +19,11 @@ const ICON = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/ico
 const MAX_LEVEL = 10;
 const need = (level) => 500 * (2 ** (level - 1) - 1); // 0, 500, 1500, 3500...
 const levelReward = (level) => 20 * 2 ** (level - 2); // 20, 40, 80...
+// الموسم: 15 يوم، وأول 10 يربحو نقاط
+const SEASON_LENGTH = 15 * 86400;
+const SEASON_START = Date.UTC(2026, 11, 3, 23) / 1000; // 4 ديسمبر 2026 (توقيت الجزائر)
+const PRIZES = [500, 350, 250, 150, 120, 100, 90, 80, 70, 60];
+const seasonNow = (now) => Math.max(0, Math.floor((now - SEASON_START) / SEASON_LENGTH));
 const GROUP = "wolfbossbots";
 const GROUP_REWARD = 20;
 const GROUP_BIT = 4;
@@ -97,6 +102,7 @@ const COLUMNS = [
   "cycles INTEGER DEFAULT 0", "daily INTEGER DEFAULT 0", "done INTEGER DEFAULT 0", "lv INTEGER DEFAULT 1",
   "notified INTEGER DEFAULT 0", "banned INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0",
   "streak INTEGER DEFAULT 0", "spun INTEGER DEFAULT 0",
+  "season_base INTEGER DEFAULT 0", // نقاط اللاعب في بداية الموسم
 ];
 
 async function migrate(env) {
@@ -127,10 +133,38 @@ function ensureSchema(env) {
   return ready.get(env.DB);
 }
 
+// كي يخلص الموسم: نعطيو الجوائز ونبداو من جديد (مرة وحدة، في عملية وحدة)
+async function rollSeason(env, now) {
+  const current = seasonNow(now);
+  const saved = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'season'").first())?.value;
+  if (saved === undefined) {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET season_base = points WHERE NOT EXISTS (SELECT 1 FROM settings WHERE key = 'season')"),
+      env.DB.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('season', ?)").bind(String(current)),
+    ]);
+    return;
+  }
+  if (Number(saved) >= current) return;
+  const { results } = await env.DB.prepare(
+    "SELECT id, name, points - season_base AS score FROM users WHERE banned = 0 AND points > season_base ORDER BY score DESC, id LIMIT 10"
+  ).all();
+  const guard = "(SELECT value FROM settings WHERE key = 'season') = ?";
+  await env.DB.batch([
+    ...results.map((u, i) =>
+      env.DB.prepare(`UPDATE users SET points = points + ? WHERE id = ? AND ${guard}`).bind(PRIZES[i], u.id, saved)),
+    env.DB.prepare(`UPDATE users SET season_base = points WHERE ${guard}`).bind(saved),
+    env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) SELECT 'winners', ? WHERE ${guard}`)
+      .bind(JSON.stringify(results.slice(0, 3).map((u) => u.name)), saved),
+    env.DB.prepare("UPDATE settings SET value = ? WHERE key = 'season' AND value = ?").bind(String(current), saved),
+  ]);
+}
+
 export default {
   // تتنادى كل دقيقة من Cron
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(ensureSchema(env).then(() => runCron(env, tg, WAIT, REWARD)));
+    ctx.waitUntil(ensureSchema(env)
+      .then(() => rollSeason(env, Math.floor(Date.now() / 1000)))
+      .then(() => runCron(env, tg, WAIT, REWARD)));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -169,6 +203,7 @@ export default {
       const user = await getUser(initData || "", env.BOT_TOKEN);
       if (!user) return new Response("unauthorized", { status: 401 });
       const now = Math.floor(Date.now() / 1000);
+      await rollSeason(env, now);
 
       await env.DB.prepare("INSERT OR IGNORE INTO users (id, name) VALUES (?, ?)")
         .bind(user.id, user.first_name).run();
@@ -249,18 +284,30 @@ export default {
 
       if (!botName) botName = (await (await tg(env, "getMe", {})).json()).result?.username;
 
-      let top, rank;
+      const invited = await env.DB.prepare(
+        "SELECT COUNT(*) AS total, COALESCE(SUM(ref_paid), 0) AS success FROM users WHERE referrer = ?"
+      ).bind(user.id).first();
+
+      let top, rank, season;
       if (action === "top") {
         // ما نبعثوش الـID تاع اللاعبين
-        top = (await env.DB.prepare("SELECT name, points FROM users WHERE banned = 0 ORDER BY points DESC, id LIMIT 20").all()).results;
+        top = (await env.DB.prepare(
+          "SELECT name, points - season_base AS score FROM users WHERE banned = 0 ORDER BY score DESC, id LIMIT 20"
+        ).all()).results;
+        const mine = (await env.DB.prepare("SELECT points - season_base AS score FROM users WHERE id = ?").bind(user.id).first()).score;
         rank = (await env.DB.prepare(
-          "SELECT COUNT(*) + 1 AS r FROM users WHERE banned = 0 AND (points > ? OR (points = ? AND id < ?))"
-        ).bind(row.points, row.points, user.id).first()).r;
+          "SELECT COUNT(*) + 1 AS r FROM users WHERE banned = 0 AND (points - season_base > ? OR (points - season_base = ? AND id < ?))"
+        ).bind(mine, mine, user.id).first()).r;
+        const winners = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'winners'").first())?.value;
+        season = {
+          score: mine, prizes: PRIZES, winners: winners ? JSON.parse(winners) : [],
+          left: SEASON_START + (seasonNow(now) + 1) * SEASON_LENGTH - now,
+        };
       }
 
       return Response.json({
         name: row.name, points: row.points, started: row.started, left,
-        friends: row.friends, tasks, daily, wheel, spin, top, rank, notice, levelUp,
+        friends: row.friends, invited, season, tasks, daily, wheel, spin, top, rank, notice, levelUp,
         level: row.lv,
         from: need(row.lv),
         to: row.lv < MAX_LEVEL ? need(row.lv + 1) : 0,
@@ -472,6 +519,27 @@ nav button{font-size:11px;font-weight:500}
 .foot{width:100%;max-width:300px;height:76px;display:grid;align-items:center;justify-items:center}
 .foot>*{grid-area:1/1}
 #loader,#enter{width:100%}
+/* الإحالات */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.duo .card{margin:4px 0}
+.big{font-size:26px;font-weight:700}
+/* المتصدرين */
+.season{border-top-color:#8a1a24;background:linear-gradient(160deg,#17070a,#050507)}
+#timer{font-size:26px;font-weight:700;letter-spacing:2px;color:#f0e6e8;font-variant-numeric:tabular-nums}
+#podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin:18px 0 8px}
+.spot{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:16px 16px 8px 8px;background:linear-gradient(180deg,#12141b,#050507);border:1px solid #ffffff12;min-width:0}
+.spot .medal{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;font-size:18px;font-weight:700;border:2px solid currentColor;background:#050609}
+.spot .who-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.spot b{font-size:16px}
+.first{order:2;min-height:158px;color:#d9b45a;border-color:#6b5420;box-shadow:0 0 24px #6b542055}
+.second{order:1;min-height:136px;color:#aab6c8}
+.third{order:3;min-height:122px;color:#b87a4e}
+.spot .who-name,.spot b{color:#e6e8ee}
+.spot small.prize,.line small{color:#b99650}
+.line{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;margin:5px 0;border-radius:12px;background:#08090d;border:1px solid #ffffff0d}
+.line .no{width:24px;color:#6f7686;font-weight:700}
+.line .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me{position:sticky;bottom:0;display:flex;justify-content:space-between;border-color:#8a1a24;background:#14060a}
 </style>
 </head>
 <body>
@@ -563,12 +631,25 @@ nav button{font-size:11px;font-weight:500}
 <section class="page" id="friends">
   <h3 data-t="inviteTitle"></h3>
   <div class="card"><span data-t="inviteText"></span><br><small data-t="inviteCap"></small></div>
-  <div class="card"><span data-t="activeFriends"></span><div class="gold" id="count">0</div></div>
+  <div class="duo">
+    <div class="card"><small data-t="allRefs"></small><div class="big" id="allCount">0</div></div>
+    <div class="card"><small data-t="goodRefs"></small><div class="big gold" id="count">0</div></div>
+  </div>
   <div class="card" id="link">...</div>
   <button id="share" data-t="share"></button>
 </section>
 
-<section class="page" id="top"><h3 data-t="topTitle"></h3><div class="card" id="rank">...</div><div id="topList"></div></section>
+<section class="page" id="top">
+  <div class="card season">
+    <small data-t="seasonEnds"></small>
+    <div id="timer"><bdi>--</bdi></div>
+    <small data-t="seasonNote"></small>
+  </div>
+  <div id="podium"></div>
+  <div id="topList"></div>
+  <div id="winners" class="card" hidden></div>
+  <div class="card me"><span id="rank">...</span><b class="gold" id="myScore">0</b></div>
+</section>
 
 <nav>
   <button data-page="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span data-t="home"></span></button>
@@ -587,7 +668,7 @@ const TEXT = {
     other: "العربية", welcome: "Welcome to the pack", f1: "Dig & earn points", f2: "Daily rewards", f3: "Lucky wheel", checkin: "Daily check-in", streak: "Streak: ", day: "Day ", checkBtn: "Check in", checkDone: "Come back tomorrow", wheelTitle: "Lucky wheel", wheelNote: "1 free spin a day", spinBtn: "Spin", won: "You won ", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
     tasksTitle: "MISSIONS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
     inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
-    inviteCap: "Limit: ${REF_MAX} friends", activeFriends: "Your active friends", share: "Send invite",
+    inviteCap: "Limit: ${REF_MAX} friends", allRefs: "All referrals", goodRefs: "Successful", seasonEnds: "SEASON ENDS IN", seasonNote: "Top 10 win bonus points", winnersTitle: "Last season: ", dayUnit: "d ", share: "Send invite",
     shareText: "Come play Wolf Boss with me 🐺", points: " points", claim: "Claim", rank: "Your rank: ",
     start: "Start digging", collect: "Claim ${REWARD} points", ready: "The boss is ready",
     digging: "The wolf is digging...", finished: "Digging complete!", error: "Something went wrong. Reopen the game from the bot",
@@ -597,7 +678,7 @@ const TEXT = {
     other: "English", welcome: "مرحبا بك في القطيع", f1: "احفر واجمع النقاط", f2: "مكافآت يومية", f3: "عجلة الحظ", checkin: "تسجيل الدخول اليومي", streak: "أيام متتالية: ", day: "اليوم ", checkBtn: "سجل دخولك", checkDone: "عد غدا", wheelTitle: "عجلة الحظ", wheelNote: "لفة مجانية كل يوم", spinBtn: "أدر العجلة", won: "ربحت ", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
     inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
-    inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", activeFriends: "أصدقاؤك النشطون", share: "إرسال الدعوة",
+    inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", allRefs: "كل الإحالات", goodRefs: "الإحالات الناجحة", seasonEnds: "ينتهي الموسم خلال", seasonNote: "أول 10 يربحون نقاطا إضافية", winnersTitle: "الموسم السابق: ", dayUnit: "ي ", share: "إرسال الدعوة",
     shareText: "تعال العب معي Wolf Boss 🐺", points: " نقطة", claim: "استلم", rank: "ترتيبك: ",
     start: "ابدأ الحفر", collect: "استلم ${REWARD} نقاط", ready: "الزعيم جاهز",
     digging: "الذئب يحفر...", finished: "اكتمل الحفر!", error: "حدث خطأ، أعد فتح اللعبة من البوت",
@@ -832,7 +913,8 @@ function render(d) {
   end = Date.now() + d.left * 1000;
   link = d.link;
   $("link").textContent = link;
-  $("count").textContent = d.friends;
+  $("count").textContent = d.invited.success;
+  $("allCount").textContent = d.invited.total;
 
   $("streakText").textContent = T().streak + d.daily.done;
   $("week").replaceChildren(...d.daily.rewards.map((p, i) => {
@@ -872,14 +954,34 @@ function render(d) {
   }));
 
   if (d.top) {
+    seasonEnd = Date.now() + d.season.left * 1000;
+    tick();
     $("rank").textContent = T().rank + d.rank;
-    $("topList").replaceChildren(...d.top.map((u, i) => {
-      const row = el("div", "card row");
-      row.append(el("b", "gold", ["🥇", "🥈", "🥉"][i] || String(i + 1)), el("div", "grow", u.name), el("b", "gold", u.points));
-      return row;
+    $("myScore").textContent = d.season.score;
+    $("podium").replaceChildren(...d.top.slice(0, 3).map((u, i) => {
+      const spot = el("div", "spot " + ["first", "second", "third"][i]);
+      spot.append(el("span", "medal", i + 1), el("span", "who-name", u.name), el("b", "", u.score), el("small", "prize", "+" + d.season.prizes[i]));
+      return spot;
     }));
+    $("topList").replaceChildren(...d.top.slice(3).map((u, i) => {
+      const line = el("div", "line");
+      const prize = d.season.prizes[i + 3];
+      line.append(el("span", "no", i + 4), el("span", "grow", u.name), el("small", "", prize ? "+" + prize : ""), el("b", "", u.score));
+      return line;
+    }));
+    $("winners").hidden = !d.season.winners.length;
+    $("winners").textContent = T().winnersTitle + d.season.winners.join(" · ");
   }
 }
+
+let seasonEnd = 0;
+function tick() {
+  if (!seasonEnd) return;
+  const left = Math.max(0, Math.floor((seasonEnd - Date.now()) / 1000));
+  const two = (n) => String(n).padStart(2, "0");
+  $("timer").firstElementChild.textContent = Math.floor(left / 86400) + T().dayUnit + two(Math.floor(left / 3600) % 24) + ":" + two(Math.floor(left / 60) % 60) + ":" + two(left % 60);
+}
+setInterval(tick, 1000);
 
 function draw() {
   const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
