@@ -19,7 +19,8 @@ const HELP = `🛠 Wolf Boss Admin
 /unban ID رفع الحظر
 /broadcast النص : تحضير إعلان
 /send تأكيد الإرسال
-/cancel إلغاء الإعلان`;
+/cancel إلغاء الإعلان
+/reset تصفير كل النقاط (يطلب تأكيد)`;
 
 // ترجع true إذا كانت الرسالة أمر أدمن
 export async function handleAdmin(env, tg, msg) {
@@ -31,7 +32,7 @@ export async function handleAdmin(env, tg, msg) {
     await reply(`ID: ${msg.from.id}`);
     return true;
   }
-  const commands = ["/admin", "/stats", "/find", "/inviters", "/ban", "/unban", "/broadcast", "/send", "/cancel"];
+  const commands = ["/admin", "/stats", "/find", "/inviters", "/ban", "/unban", "/broadcast", "/send", "/cancel", "/reset"];
   if (!commands.includes(cmd)) return false;
   // غير الأدمن: ما نردو بوالو
   if (!env.ADMIN_ID || String(msg.from.id) !== String(env.ADMIN_ID).trim()) return true;
@@ -90,6 +91,23 @@ export async function handleAdmin(env, tg, msg) {
       await setSetting(env, "cursor", 0);
       await delSetting(env, "draft");
       await reply(`🚀 بدا الإرسال (${BATCH} لاعب في الدقيقة)`);
+    }
+  }
+
+  if (cmd === "/reset") {
+    if ((text.split(/\s+/)[1] || "").toLowerCase() !== "confirm") {
+      const s = await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(points), 0) AS points FROM users").first();
+      await reply(`⚠️ تصفير ${s.total} لاعب (${s.points} نقطة)\n\nيتمسح: النقاط، المستويات، المهام، الحفر الجاري، التسجيل اليومي، العجلة، عداد الإحالات الناجحة، فائزين الموسم الفايت\nيبقى: اللاعبين، من دعا من، المحظورين، تايمر الموسم\n\nللتأكيد ابعث: /reset confirm`);
+    } else {
+      // نسخة احتياطية قبل التصفير (كل مرة جدول جديد، ما نكتبوش فوق القديم)
+      const backup = `users_backup_${Date.now()}`;
+      await env.DB.batch([
+        env.DB.prepare(`CREATE TABLE ${backup} AS SELECT * FROM users`),
+        env.DB.prepare(`UPDATE users SET points = 0, season_base = 0, lv = 1, started = 0, notified = 0, cycles = 0,
+          daily = 0, streak = 0, spun = 0, done = 0, friends = 0, ref_paid = 0`),
+        env.DB.prepare("DELETE FROM settings WHERE key = 'winners'"),
+      ]);
+      await reply(`✅ تصفرت كل النقاط. النسخة الاحتياطية: ${backup}`);
     }
   }
 
