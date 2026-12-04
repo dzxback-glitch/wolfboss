@@ -635,9 +635,87 @@ button:not(:disabled):active{transform:scale(.97)}
 @keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 #home.working #btn{font-variant-numeric:tabular-nums;letter-spacing:4px}
 @media (prefers-reduced-motion:reduce){.page.on,#home.ripe .scene,#home.ripe #btn,#home.working .cycle i::after{animation:none}}
+/* ===== التصميم الثاني: بوستر سينمائي، وضوّين الرسم (أزرق وأحمر) هما الهوية ===== */
+body{--ivory:#f1ece4;--red:#c21f2e;--blue:#8fb0d8;--panel:#0a0b0f;--rim:linear-gradient(90deg,var(--blue),#8fb0d800 38%,#c21f2e00 62%,var(--red));background:#000;color:var(--ivory);padding:0 12px}
+body::before{display:none}
+small{color:#7c828f}
+.gold{color:var(--ivory)}
+.card{background:var(--rim) top/100% 1px no-repeat,var(--panel);border:0;border-radius:14px;box-shadow:none}
+/* الراس */
+.profile{background:none;padding:10px 0 4px;margin:0 0 6px;border-radius:0}
+.who{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;column-gap:8px}
+.avatar,.avatar span,.avatar img{border-radius:50%}
+.avatar{width:38px;height:38px;padding:1.5px;background:linear-gradient(90deg,var(--blue),var(--red));box-shadow:none}
+.avatar span{line-height:35px;font-size:15px}
+.avatar img{inset:1.5px;width:35px;height:35px}
+#name{font-size:14px}
+.badge{padding:0;border:0;background:none;color:#8b919d;letter-spacing:0;font-size:11px}
+.score #points{font-size:22px}
+.tool{background:#ffffff0a;border:0;border-radius:50%;color:var(--ivory)}
+.profile>.bar{height:2px;margin:10px 0 3px}
+.bar{background:#ffffff14}
+.bar i{background:linear-gradient(90deg,var(--blue),var(--red))}
+/* في الرئيسية النقاط هي العنوان الكبير */
+body[data-page=home] .score{grid-column:1/-1;grid-row:2;text-align:center;margin-top:6px}
+body[data-page=home] .score #points{font-size:min(54px,8.4vh);line-height:1.05;font-weight:700;letter-spacing:1px}
+body[data-page=home] .score small{letter-spacing:5px;text-indent:5px}
+body[data-page=home] .who .tool#mute{grid-column:4}
+body[data-page=home] .profile>.bar{width:46%;margin:6px auto 2px}
+body[data-page=home] .meta{justify-content:center;gap:14px}
+/* الرئيسية */
+#home.on{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;grid-template-areas:"art art" "chips chips" "cycle cycle" "wallet btn";column-gap:8px;margin:0 -12px;padding:0 12px 10px}
+#home .scene{grid-area:art;width:calc(100% + 32px);max-width:none;height:100%;min-height:0;margin:0 -16px;border-radius:0;filter:none;
+  -webkit-mask:linear-gradient(transparent,#000 9%,#000 72%,transparent);mask:linear-gradient(transparent,#000 9%,#000 72%,transparent)}
+.chips{grid-area:chips;margin:-14px 0 6px;position:relative}
+#status{font-size:13px;color:var(--ivory)}
+.chip{background:none;border:0;padding:0;color:#8b919d;font-size:12px}
+.cycle{grid-area:cycle;height:3px;margin:0 0 10px}
+#wallet{grid-area:wallet;width:56px;min-height:56px;height:100%;margin:0;padding:0;border-radius:16px;background:var(--panel);border:1px solid #8fb0d855;color:var(--blue)}
+#wallet span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#wallet svg{width:24px;height:24px}
+#wallet.linked{border-color:#4fbf85;color:#7fd8a8}
+#btn{grid-area:btn;min-height:56px;margin:0}
+/* الأزرار */
+#btn,#share,.cta{border-radius:16px;background:var(--ivory);border:0;box-shadow:none;color:#0a0a0c;font-weight:700}
+.cta{border-radius:12px}
+#btn:disabled,.cta:disabled{background:var(--panel);border:1px solid #ffffff14;color:#8b919d;box-shadow:none}
+#btn:disabled{color:var(--ivory);font-size:20px}
+#btn:not(:disabled)::after,#share::after{background:linear-gradient(100deg,transparent,#ffffffcc,transparent)}
+#home.ripe #btn{background:linear-gradient(180deg,#f7dc93,#d9a93f);animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.025);box-shadow:0 0 26px #d9b45a88}}
+#home.ripe .scene{animation:none}
+.row button{background:var(--ivory);border:0;color:#0a0a0c;font-weight:700;border-radius:20px}
+.row button:disabled{background:#ffffff0d;color:#8b919d;opacity:1}
+.row button.join{background:none;border:1px solid #8fb0d866;color:var(--blue)}
+/* العناوين والبطاقات */
+h3{text-align:left;font-size:21px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ivory);margin:14px 0 8px}
+html[lang=ar] h3{text-align:left}
+.day{background:#ffffff08;border-color:transparent}
+.day.done{background:#10241a;border-color:transparent}
+.day.next{background:#1c080b;border-color:var(--red);box-shadow:none}
+.day b{color:var(--ivory)}
+.line{background:none;border:0;border-bottom:1px solid #ffffff12;border-radius:0;margin:0;padding:9px 4px}
+.line small{background:#ffffff0d}
+.season{background:var(--rim) top/100% 1px no-repeat,var(--panel)}
+.step,.first .step{border-width:2px 0 0;border-radius:10px 10px 0 0;background:linear-gradient(180deg,#ffffff12,#ffffff00)}
+.me{background:var(--ivory);color:#0a0a0c}
+.me .gold{color:#0a0a0c}
+/* القائمة السفلية */
+nav{margin:0 -12px;padding:0 8px env(safe-area-inset-bottom);gap:0;border:0;border-radius:0;box-shadow:none;background:var(--rim) top/100% 1px no-repeat,#050507}
+nav button,nav button.on{position:relative;border:0;border-radius:0;background:none;box-shadow:none;padding:9px 0 8px}
+nav button.on{color:var(--ivory)}
+nav button.on svg{color:var(--ivory)}
+nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;height:3px;margin-left:-13px;border-radius:0 0 3px 3px;background:var(--red)}
+@media (max-height:600px){
+  body[data-page=home] .score #points{font-size:30px}
+  body[data-page=home] .score small,body[data-page=home] .profile>.bar{display:none}
+  #wallet,#btn{min-height:46px}
+  #wallet{width:46px}
+}
+@media (prefers-reduced-motion:reduce){#home.ripe #btn{animation:none}}
 </style>
 </head>
-<body>
+<body data-page="home">
 <div id="toast" role="status"></div>
 <div id="splash" role="status">
   <div class="emblem"><i class="ring"></i><div id="art"></div></div>
@@ -706,7 +784,7 @@ button:not(:disabled):active{transform:scale(.97)}
   </svg>
   <div class="chips"><p id="status">...</p><span class="chip"><bdi>+${REWARD} / ${WAIT / 3600}H</bdi></span></div>
   <div class="bar cycle"><i id="cycle"></i></div>
-  <button id="wallet"><svg viewBox="0 0 24 24"><path d="M3 7h16v13H3zM3 7l13-3v3M15 13.500h4"/></svg><span id="walletText"></span></button>
+  <button id="wallet" aria-label="Tonkeeper"><svg viewBox="0 0 24 24"><path d="M3 7h16v13H3zM3 7l13-3v3M15 13.500h4"/></svg><span id="walletText"></span></button>
   <button id="btn" disabled>...</button>
 </section>
 
@@ -1183,6 +1261,7 @@ document.querySelectorAll("nav button").forEach((b) => {
     document.querySelectorAll(".page, nav button").forEach((e) => e.classList.remove("on"));
     b.classList.add("on");
     $(b.dataset.page).classList.add("on");
+    document.body.dataset.page = b.dataset.page;
     call(b.dataset.page === "top" ? "top" : undefined);
   };
 });
@@ -1224,6 +1303,8 @@ if (app.setHeaderColor) app.setHeaderColor("#050609");
 
 // شاشة التحميل: تكمل كي توصل بيانات اللاعب
 $("art").append(document.querySelector("#home .scene").cloneNode(true));
+// في الرئيسية الرسم يعمر العرض كامل، من الفوق باش الأذنين دايما يبانو
+document.querySelector("#home .scene").setAttribute("preserveAspectRatio", "xMidYMin slice");
 // النسخة اللي في الدائرة تعمرها كامل (بلا حواف كحلة)، الرسم نفسو ما يتبدلش
 $("art").firstElementChild.setAttribute("preserveAspectRatio", "xMidYMid slice");
 const SPLASH_MS = 3000;
