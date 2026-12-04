@@ -12,6 +12,13 @@ const TASKS = {
   friends3: { bit: 2, col: "friends", goal: 3, reward: 50 },
 };
 const ICON = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/icon.png";
+// المستويات: كل مستوى يطلب ضعف اللي قبلو، والجائزة تتضاعف
+const MAX_LEVEL = 10;
+const need = (level) => 500 * (2 ** (level - 1) - 1); // 0, 500, 1500, 3500...
+const levelReward = (level) => 20 * 2 ** (level - 2); // 20, 40, 80...
+const GROUP = "wolfbossbots";
+const GROUP_REWARD = 20;
+const GROUP_BIT = 4;
 const today = () => Math.floor((Date.now() / 1000 + 3600) / 86400); // توقيت الجزائر
 let botName; // يوزر البوت (يتجاب مرة وحدة)
 
@@ -65,7 +72,7 @@ export default {
       ).run();
       for (const col of [
         "referrer INTEGER", "ref_paid INTEGER DEFAULT 0", "friends INTEGER DEFAULT 0",
-        "cycles INTEGER DEFAULT 0", "daily INTEGER DEFAULT 0", "done INTEGER DEFAULT 0",
+        "cycles INTEGER DEFAULT 0", "daily INTEGER DEFAULT 0", "done INTEGER DEFAULT 0", "lv INTEGER DEFAULT 1",
       ]) {
         try {
           await env.DB.prepare(`ALTER TABLE users ADD COLUMN ${col}`).run();
@@ -107,6 +114,7 @@ export default {
       await env.DB.prepare("INSERT OR IGNORE INTO users (id, name) VALUES (?, ?)")
         .bind(user.id, user.first_name).run();
 
+      let notice = "", levelUp = null;
       if (action === "mine") {
         // نحسبو المكافأة إذا كمل الوقت (مرة وحدة برك)
         const claim = await env.DB.prepare(
@@ -122,6 +130,17 @@ export default {
       } else if (action === "daily") {
         await env.DB.prepare("UPDATE users SET points = points + ?, daily = ? WHERE id = ? AND daily < ?")
           .bind(DAILY, today(), user.id, today()).run();
+      } else if (action === "group") {
+        // البوت لازم يكون أدمين في القروب باش يتأكد
+        const res = await (await tg(env, "getChatMember", { chat_id: "@" + GROUP, user_id: user.id })).json();
+        const m = res.result;
+        const joined = !!m && (["creator", "administrator", "member"].includes(m.status) || (m.status === "restricted" && m.is_member));
+        if (joined) {
+          await env.DB.prepare("UPDATE users SET points = points + ?, done = done | ? WHERE id = ? AND (done & ?) = 0")
+            .bind(GROUP_REWARD, GROUP_BIT, user.id, GROUP_BIT).run();
+        } else {
+          notice = res.ok ? "notJoined" : "checkFailed";
+        }
       } else if (Object.hasOwn(TASKS, action)) {
         const t = TASKS[action];
         await env.DB.prepare(
@@ -129,12 +148,22 @@ export default {
         ).bind(t.reward, t.bit, user.id, t.bit, t.goal).run();
       }
 
-      const row = await env.DB.prepare(
-        "SELECT name, points, started, friends, cycles, daily, done FROM users WHERE id = ?"
+      const read = () => env.DB.prepare(
+        "SELECT name, points, started, friends, cycles, daily, done, lv FROM users WHERE id = ?"
       ).bind(user.id).first();
+      let row = await read();
+      // جائزة المستوى تتعطى مرة وحدة لكل مستوى
+      while (row.lv < MAX_LEVEL && row.points >= need(row.lv + 1)) {
+        const next = row.lv + 1;
+        const up = await env.DB.prepare("UPDATE users SET points = points + ?, lv = ? WHERE id = ? AND lv = ?")
+          .bind(levelReward(next), next, user.id, row.lv).run();
+        if (up.meta.changes) levelUp = { level: next, reward: (levelUp?.reward || 0) + levelReward(next) };
+        row = await read();
+      }
       const left = row.started ? Math.max(0, row.started + WAIT - now) : 0;
       const tasks = [
         { id: "daily", reward: DAILY, have: 1, goal: 1, done: row.daily >= today() },
+        { id: "group", reward: GROUP_REWARD, have: 1, goal: 1, done: (row.done & GROUP_BIT) !== 0, url: "https://t.me/" + GROUP },
         ...Object.entries(TASKS).map(([id, t]) => ({
           id, reward: t.reward, goal: t.goal,
           have: Math.min(row[t.col], t.goal), done: (row.done & t.bit) !== 0,
@@ -154,7 +183,11 @@ export default {
 
       return Response.json({
         name: row.name, points: row.points, started: row.started, left,
-        friends: row.friends, tasks, top, rank,
+        friends: row.friends, tasks, top, rank, notice, levelUp,
+        level: row.lv,
+        from: need(row.lv),
+        to: row.lv < MAX_LEVEL ? need(row.lv + 1) : 0,
+        nextReward: row.lv < MAX_LEVEL ? levelReward(row.lv + 1) : 0,
         link: botName ? `https://t.me/${botName}?start=ref_${user.id}` : "",
       });
     }
@@ -177,7 +210,7 @@ const PAGE = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Wolf Boss</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Changa:wght@400;500;700&display=swap">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -281,15 +314,52 @@ nav{position:static;flex:none;margin:0 -12px;padding:8px 8px calc(8px + env(safe
 #splash.ready #enter{visibility:visible}
 #splash.ready #loader{visibility:hidden}
 /* خط عصري */
-body,button{font-family:"Readex Pro",sans-serif}
+body,button{font-family:Rajdhani,Changa,sans-serif;font-weight:600}
 /* المحفظة */
 #wallet{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;padding:8px;margin:0 0 8px;font-size:14px;border-radius:8px;
   background:#0b0f18;border:1px solid #2d5078;box-shadow:0 0 14px #2d507844;color:#cfe0ff}
 #wallet svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 #wallet.linked{border-color:#2f7d55;color:#9be5bd}
+/* الثيم الغامق */
+body{background:#010102;color:#c9ced9}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle at 50% -10%,#1a060a,transparent 45%),repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 32px)}
+.card{background:linear-gradient(160deg,#0c0d12f2,#050507f2);border:1px solid #ffffff0f;border-radius:18px;box-shadow:inset 0 1px 0 #ffffff0a,0 10px 24px #000}
+.profile{border-color:#ffffff12;border-top-color:#6d111a;background:linear-gradient(145deg,#0d0e13,#040405 60%,#12040a)}
+.avatar{border-radius:16px;background:linear-gradient(135deg,#3d5475,#08090c 50%,#8a1620);box-shadow:0 0 12px #6d111a55}
+.avatar span,.avatar img{border-radius:14px}
+.badge{border-radius:6px;border-color:#4d0d14;background:#140608;color:#d9646d;letter-spacing:1px}
+.tool{background:#08090c;border-color:#ffffff14;border-radius:12px;color:#aab1bf}
+.gold{color:#b99650;text-shadow:none}
+small{color:#6f7686}
+.bar{background:#ffffff0a;height:5px}
+.bar i{background:linear-gradient(90deg,#3a060c,#a8222e)}
+#home .scene{filter:drop-shadow(0 10px 22px #000)}
+.chips{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 6px}
+#status{margin:0;text-align:left}
+.chip{flex:none;padding:3px 10px;border-radius:6px;border:1px solid #ffffff14;background:#08090c;color:#b99650;font-size:13px}
+.cycle{flex:none;margin:0 0 8px}
+.cycle i{width:0}
+#wallet{background:#04060a;border-color:#1a2c44;box-shadow:none;color:#8fa9cc;border-radius:14px;min-height:40px}
+#wallet.linked{border-color:#1c4a33;color:#6fbf95}
+#btn,#share,#enter{border-radius:16px;background:linear-gradient(180deg,#6e0f19,#2c0408 60%,#170204);border:1px solid #8a1a24;
+  box-shadow:inset 0 1px 0 #ffffff1f,0 8px 22px #3a060c88;color:#f0e6e8;letter-spacing:3px}
+#btn:disabled{background:#06070a;border-color:#ffffff10;color:#7d8494;box-shadow:none}
+.row button{border-radius:10px;background:linear-gradient(180deg,#5c0d15,#220306);border-color:#7a1721;box-shadow:none}
+.row button.join{background:#06080d;border-color:#1d3350;color:#8fa9cc}
+.actions{display:flex;gap:6px}
+nav{margin:0 0 calc(8px + env(safe-area-inset-bottom));padding:6px;border:1px solid #ffffff0f;border-radius:22px;background:#07080bf5;box-shadow:0 -6px 20px #000}
+nav button{border-radius:16px}
+nav button.on{border-color:#4d0d14;background:#150508;box-shadow:none}
+h3{letter-spacing:4px;color:#aab1bf}
+#splash{background:radial-gradient(circle at 50% 35%,#16050a,#010102 65%)}
+#toast{position:fixed;z-index:9;left:50%;top:12px;transform:translate(-50%,-160%);visibility:hidden;width:max-content;max-width:90%;padding:12px 18px;border-radius:14px;
+  background:#0d0608;border:1px solid #8a1a24;box-shadow:0 10px 30px #000;color:#f0e6e8;transition:.35s}
+#toast.on{transform:translate(-50%,0);visibility:visible}
 </style>
 </head>
 <body>
+<div id="toast" role="status"></div>
 <div id="splash">
   <div id="art"></div>
   <h1>WOLF BOSS</h1>
@@ -306,7 +376,7 @@ body,button{font-family:"Readex Pro",sans-serif}
   </div>
   <div class="stats">
     <div><small data-t="balance"></small><div id="points" class="gold">0</div></div>
-    <div class="progress"><small><span data-t="next"></span> <bdi id="step">0 / 500</bdi></small><div class="bar"><i id="fill"></i></div></div>
+    <div class="progress"><small><span data-t="next"></span> <bdi id="step">0 / 500</bdi></small><div class="bar"><i id="fill"></i></div><small><span data-t="prize"></span> <bdi id="prize">+20</bdi></small></div>
   </div>
 </header>
 
@@ -351,7 +421,8 @@ body,button{font-family:"Readex Pro",sans-serif}
     </g>
     <rect x=".5" y=".5" width="299" height="339" rx="18" fill="none" stroke="#2c303b"/>
   </svg>
-  <p id="status">...</p>
+  <div class="chips"><p id="status">...</p><span class="chip"><bdi>+${REWARD} / ${WAIT / 3600}H</bdi></span></div>
+  <div class="bar cycle"><i id="cycle"></i></div>
   <button id="wallet"><svg viewBox="0 0 24 24"><path d="M3 7h16v13H3zM3 7l13-3v3M15 13.500h4"/></svg><span id="walletText"></span></button>
   <button id="btn" disabled>...</button>
 </section>
@@ -382,30 +453,30 @@ let end = 0, mining = false, busy = false, link = "", data = null, failed = fals
 
 const TEXT = {
   en: {
-    other: "العربية", welcome: "Welcome to the pack", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
+    other: "العربية", welcome: "Welcome to the pack", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
     tasksTitle: "TASKS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
     inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
     inviteCap: "Limit: ${REF_MAX} friends", activeFriends: "Your active friends", share: "Send invite",
     shareText: "Come play Wolf Boss with me 🐺", points: " points", claim: "Claim", rank: "Your rank: ",
     start: "Start digging", collect: "Claim ${REWARD} points", ready: "The boss is ready",
     digging: "The wolf is digging...", finished: "Digging complete!", error: "Something went wrong. Reopen the game from the bot",
-    task: { daily: "Daily reward", mine5: "Finish 5 digs", friends3: "Bring 3 active friends" },
+    task: { group: "Join our group", daily: "Daily reward", mine5: "Finish 5 digs", friends3: "Bring 3 active friends" },
   },
   ar: {
-    other: "English", welcome: "مرحبا بك في القطيع", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
+    other: "English", welcome: "مرحبا بك في القطيع", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
     inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
     inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", activeFriends: "أصدقاؤك النشطون", share: "إرسال الدعوة",
     shareText: "تعال العب معي Wolf Boss 🐺", points: " نقطة", claim: "استلم", rank: "ترتيبك: ",
     start: "ابدأ الحفر", collect: "استلم ${REWARD} نقاط", ready: "الزعيم جاهز",
     digging: "الذئب يحفر...", finished: "اكتمل الحفر!", error: "حدث خطأ، أعد فتح اللعبة من البوت",
-    task: { daily: "المكافأة اليومية", mine5: "أكمل الحفر 5 مرات", friends3: "ادع 3 أصدقاء نشطين" },
+    task: { group: "انضم إلى مجموعتنا", daily: "المكافأة اليومية", mine5: "أكمل الحفر 5 مرات", friends3: "ادع 3 أصدقاء نشطين" },
   },
 };
 // الحفظ في المتصفح (ممكن ما يخدمش في بعض الحالات)
 const load = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-let lang = load("lang") === "ar" ? "ar" : "en";
+let lang = load("lang2") === "ar" ? "ar" : "en";
 const T = () => TEXT[lang];
 
 function applyLang() {
@@ -479,6 +550,61 @@ function tone(freq, endFreq, length, volume, type, delay) {
   o.stop(t + length + 0.05);
 }
 
+// إيقاع تراب غامق أصلي (مصنوع بالكود)
+function startBeat() {
+  const music = ac.createGain();
+  music.gain.value = 0.45; // خافت
+  music.connect(master);
+
+  const noise = ac.createBuffer(1, ac.sampleRate / 4, ac.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+
+  const voice = (source, t, length, volume, type, cutoff) => {
+    const f = ac.createBiquadFilter(), g = ac.createGain();
+    f.type = type;
+    f.frequency.value = cutoff;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(volume, t + (length > 1 ? 0.4 : 0.005));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    source.connect(f).connect(g).connect(music);
+    source.start(t);
+    source.stop(t + length + 0.05);
+  };
+  const osc = (type, freq) => {
+    const o = ac.createOscillator();
+    o.type = type;
+    o.frequency.value = freq;
+    return o;
+  };
+  const hiss = () => {
+    const n = ac.createBufferSource();
+    n.buffer = noise;
+    return n;
+  };
+
+  const step = 60 / 68 / 4;
+  const roots = [43.65, 43.65, 34.65, 38.89];
+  const chords = [[174.6, 207.7, 261.6], [174.6, 207.7, 261.6], [138.6, 174.6, 207.7], [155.6, 196, 233.1]];
+  let n = 0, next = ac.currentTime + 0.1;
+  setInterval(() => {
+    while (next < ac.currentTime + 0.3) {
+      const s = n % 16, bar = Math.floor(n / 16) % 4;
+      if (s === 0) chords[bar].forEach((f) => voice(osc("sawtooth", f), next, step * 15, 0.045, "lowpass", 700));
+      if (s === 0 || s === 7 || s === 10) {
+        const bass = osc("sine", roots[bar] * 2);
+        bass.frequency.setValueAtTime(roots[bar] * 2, next);
+        bass.frequency.exponentialRampToValueAtTime(roots[bar], next + 0.08);
+        voice(bass, next, step * (s === 0 ? 6 : 3), 0.5, "lowpass", 300);
+      }
+      if (s === 8) voice(hiss(), next, 0.18, 0.2, "bandpass", 1800);
+      if (s % 2 === 0 || (bar === 3 && s > 11)) voice(hiss(), next, 0.04, 0.06, "highpass", 7000);
+      next += step;
+      n++;
+    }
+  }, 50);
+}
+
 function startAudio() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx || muted) return;
@@ -488,37 +614,7 @@ function startAudio() {
   master.gain.value = 0.3; // قوة الصوت العامة
   master.connect(ac.destination);
 
-  // خلفية غامقة مستمرة
-  const filter = ac.createBiquadFilter();
-  filter.type = "lowpass";
-  filter.frequency.value = 420;
-  filter.connect(master);
-  [55, 82.4, 110.5, 130.8].forEach((f) => {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = "sawtooth";
-    o.frequency.value = f;
-    g.gain.value = 0.028;
-    o.connect(g).connect(filter);
-    o.start();
-  });
-  const wave = ac.createOscillator(), depth = ac.createGain();
-  wave.frequency.value = 0.08;
-  depth.gain.value = 180;
-  wave.connect(depth).connect(filter.frequency);
-  wave.start();
-
-  // صوت المطر
-  const buffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
-  const samples = buffer.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-  const rain = ac.createBufferSource(), band = ac.createBiquadFilter(), level = ac.createGain();
-  rain.buffer = buffer;
-  rain.loop = true;
-  band.type = "bandpass";
-  band.frequency.value = 2500;
-  level.gain.value = 0.012;
-  rain.connect(band).connect(level).connect(master);
-  rain.start();
+  startBeat();
 
   // صوت البداية
   tone(120, 32, 1.8, 0.55, "sine");
@@ -554,12 +650,23 @@ function el(tag, cls, text) {
   return e;
 }
 
+let toastTimer;
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("on"), 3200);
+}
+
 async function call(action) {
   busy = true; failed = false; draw();
   try {
     const r = await fetch("/api", { method: "POST", body: JSON.stringify({ initData: app.initData, action }) });
     if (!r.ok) throw 0;
-    render(await r.json());
+    const d = await r.json();
+    render(d);
+    if (d.levelUp) toast(T().levelUp + d.levelUp.level + "  +" + d.levelUp.reward);
+    else if (d.notice) toast(T()[d.notice]);
     busy = false; draw();
   } catch (e) {
     busy = false; draw();
@@ -572,10 +679,11 @@ function render(d) {
   data = d;
   $("name").textContent = d.name;
   if ($("initial").textContent === "🐺" && d.name) $("initial").textContent = Array.from(d.name)[0];
-  $("step").textContent = (d.points % 500) + " / 500";
-  $("fill").style.width = (d.points % 500) / 5 + "%";
   $("points").textContent = d.points;
-  $("level").textContent = T().level + (1 + Math.floor(d.points / 500));
+  $("level").textContent = T().level + d.level;
+  $("step").textContent = d.to ? d.points + " / " + d.to : T().maxed;
+  $("fill").style.width = (d.to ? Math.max(0, Math.min(100, (d.points - d.from) * 100 / (d.to - d.from))) : 100) + "%";
+  $("prize").textContent = d.to ? "+" + d.nextReward : "✓";
   mining = d.started > 0;
   end = Date.now() + d.left * 1000;
   link = d.link;
@@ -589,7 +697,14 @@ function render(d) {
     const b = el("button", "", t.done ? "✓" : T().claim);
     b.disabled = t.done || t.have < t.goal;
     b.onclick = () => { b.disabled = true; call(t.id); };
-    row.append(info, b);
+    const actions = el("div", "actions");
+    if (t.url && !t.done) {
+      const j = el("button", "join", T().join);
+      j.onclick = () => app.openTelegramLink(t.url);
+      actions.append(j);
+    }
+    actions.append(b);
+    row.append(info, actions);
     return row;
   }));
 
@@ -608,6 +723,7 @@ function draw() {
   const t = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60]
     .map((n) => String(n).padStart(2, "0")).join(":");
   $("btn").disabled = busy || (mining && left > 0);
+  $("cycle").style.width = (mining ? 100 - left * 100 / ${WAIT} : 0) + "%";
   $("btn").textContent = !mining ? T().start : left > 0 ? t : T().collect;
   if (!failed) $("status").textContent = !mining ? T().ready : left > 0 ? T().digging : T().finished;
 }
@@ -626,7 +742,7 @@ $("share").onclick = () => {
 $("btn").onclick = () => call("mine");
 $("lang").onclick = () => {
   lang = lang === "en" ? "ar" : "en";
-  save("lang", lang);
+  save("lang2", lang);
   applyLang();
 };
 $("mute").onclick = () => {
