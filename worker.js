@@ -1,7 +1,7 @@
 // Wolf Boss - المرحلة 2 (Cloudflare Worker + D1)
 // المطلوب: Secret اسمو BOT_TOKEN و D1 binding اسمو DB
 
-const WAIT = 2 * 60 * 60; // مدة الحفر بالثواني
+const WAIT = 8 * 60 * 60; // مدة الحفر بالثواني
 const REWARD = 10;        // النقاط في كل دورة
 const REF_REWARD = 50;    // مكافأة كل صاحب نشيط
 const REF_MAX = 50;       // أقصى عدد أصحاب يتخلصو
@@ -166,7 +166,7 @@ const PAGE = `<!doctype html>
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Wolf Boss</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -178,7 +178,7 @@ body{margin:0;padding:12px 16px 90px;background:#0d1020;color:#fff;font-family:s
 .scene{display:block;width:100%;max-height:46vh;border-radius:16px}
 button{width:100%;padding:15px;font-size:18px;font-weight:bold;border:0;border-radius:14px;background:#d4af37;color:#111}
 button:disabled{opacity:.45}
-.row{display:flex;align-items:center;gap:10px;text-align:start}
+.row{display:flex;align-items:center;gap:10px;text-align:left}
 .row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row button{width:auto;padding:10px 14px;font-size:15px}
 small{color:#a9afc4}
@@ -199,7 +199,8 @@ nav button{background:none;border:0;box-shadow:none;color:#6f7585}
 nav button.on{background:#14161f;color:#fff}
 h3{color:#d9dde6;letter-spacing:1px}
 /* الأزرار */
-[dir=rtl] button,[dir=rtl] h3{letter-spacing:0!important}
+html[lang=ar] button,html[lang=ar] h3{letter-spacing:0!important;text-transform:none}
+html[lang=ar] :is(p,h3,small,span,div,button,b){unicode-bidi:plaintext}
 button{position:relative;overflow:hidden;cursor:pointer;letter-spacing:.5px;-webkit-tap-highlight-color:transparent;transition:transform .12s,filter .12s}
 button:active:not(:disabled){transform:scale(.96);filter:brightness(1.35)}
 #btn,#share{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;text-transform:uppercase;border-radius:8px;
@@ -213,8 +214,6 @@ button:active:not(:disabled){transform:scale(.96);filter:brightness(1.35)}
 .top{position:relative}
 .tool{position:absolute;top:10px;width:auto;min-width:44px;height:36px;padding:0 10px;font-size:13px;border-radius:8px;
   background:#0b0d13;border:1px solid #333847;box-shadow:none;color:#d9dde6;display:flex;align-items:center;justify-content:center}
-#lang{inset-inline-end:10px}
-#mute{inset-inline-start:10px}
 .tool svg,nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #mute.off{color:#6f7585}
 #mute.off .waves{display:none}
@@ -226,7 +225,7 @@ nav button.on svg{color:#e0525d}
 #name{padding:0 56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* بطاقة اللاعب */
 .profile{padding:12px;margin-top:0;border-color:#3a1a22;background:linear-gradient(135deg,#1a1d27,#0b0c11 55%,#21090e)}
-.who{display:flex;align-items:center;gap:10px;text-align:start}
+.who{display:flex;align-items:center;gap:10px;text-align:left}
 .avatar{position:relative;flex:none;width:56px;height:56px;border-radius:50%;padding:2px;background:linear-gradient(135deg,#8fb0d8,#1d212a 50%,#d0414c);box-shadow:0 0 14px #b3262f66}
 .avatar span,.avatar img{display:block;width:100%;height:100%;border-radius:50%;background:#0b0d13;object-fit:cover}
 .avatar span{line-height:52px;text-align:center;font-size:24px;font-weight:bold}
@@ -236,18 +235,51 @@ nav button.on svg{color:#e0525d}
 #name{padding:0;font-size:18px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{display:inline-block;margin-top:4px;padding:2px 10px;font-size:12px;border-radius:20px;border:1px solid #7d1d26;background:#2a0d13;color:#ff9aa2}
 .tool{position:static;flex:none}
-.stats{display:flex;align-items:flex-end;gap:16px;margin-top:10px;padding-top:8px;border-top:1px solid #ffffff12;text-align:start}
+.stats{display:flex;align-items:flex-end;gap:16px;margin-top:10px;padding-top:8px;border-top:1px solid #ffffff12;text-align:left}
 #points{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
-.progress{flex:1;text-align:end}
+.progress{flex:1;text-align:right}
 .bar{height:7px;margin:6px 0 4px;border-radius:7px;background:#ffffff12;overflow:hidden}
 .bar i{display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#5c0d15,#e0525d);transition:width .6s}
 .scene{max-height:46vh}
 /* التنفس */
 .breathe{transform-origin:150px 340px;animation:breathe 4s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.028)}}
+/* مقاسات التيليفون: كل شي في شاشة وحدة */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;height:var(--tg-viewport-stable-height,100dvh);max-width:480px;margin:0 auto;padding:8px 12px 0}
+.profile{flex:none;margin:0 0 8px;padding:10px}
+.stats{margin-top:8px;padding-top:6px}
+.page.on{flex:1;min-height:0;overflow-y:auto;padding-bottom:8px}
+#home.on{display:flex;flex-direction:column;overflow:hidden}
+#home .scene{flex:1;min-height:0;width:100%;height:100%;max-height:none}
+#status{flex:none;margin:8px 0}
+#btn{flex:none}
+h3{margin:10px 0}
+nav{position:static;flex:none;margin:0 -12px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+/* شاشة الترحيب والتحميل */
+#splash{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;
+  background:radial-gradient(circle at 50% 35%,#2a0d13,#050609 65%);transition:opacity .6s}
+#splash.hide{opacity:0;pointer-events:none}
+#art{width:min(70vw,260px);max-height:42vh}
+#art svg{display:block;width:100%;height:100%;max-height:42vh}
+#splash h1{margin:0;font-size:34px;letter-spacing:8px;color:#fff;text-shadow:0 0 18px #b3262f}
+#splash small{letter-spacing:2px}
+#loader{width:min(70vw,260px)}
+#loadFill{transition:width .15s linear}
+#enter{width:min(70vw,260px);visibility:hidden;text-transform:uppercase;letter-spacing:4px;border-radius:8px;border:1px solid #d0414c;
+  background:linear-gradient(180deg,#a3222e,#4d0b12);box-shadow:0 0 22px #b3262f66}
+#splash.ready #enter{visibility:visible}
+#splash.ready #loader{visibility:hidden}
 </style>
 </head>
 <body>
+<div id="splash">
+  <div id="art"></div>
+  <h1>WOLF BOSS</h1>
+  <small data-t="welcome"></small>
+  <div id="loader"><div class="bar"><i id="loadFill"></i></div><small id="percent">0%</small></div>
+  <button id="enter" data-t="enter"></button>
+</div>
 <header class="card profile">
   <div class="who">
     <div class="avatar"><span id="initial">🐺</span><img id="photo" alt="" referrerpolicy="no-referrer" hidden></div>
@@ -332,7 +364,7 @@ let end = 0, mining = false, busy = false, link = "", data = null, failed = fals
 
 const TEXT = {
   en: {
-    other: "العربية", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
+    other: "العربية", welcome: "Welcome to the pack", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
     tasksTitle: "TASKS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
     inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
     inviteCap: "Limit: ${REF_MAX} friends", activeFriends: "Your active friends", share: "Send invite",
@@ -342,7 +374,7 @@ const TEXT = {
     task: { daily: "Daily reward", mine5: "Finish 5 digs", friends3: "Bring 3 active friends" },
   },
   ar: {
-    other: "English", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
+    other: "English", welcome: "مرحبا بك في القطيع", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
     inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
     inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", activeFriends: "أصدقاؤك النشطون", share: "إرسال الدعوة",
@@ -360,7 +392,6 @@ const T = () => TEXT[lang];
 
 function applyLang() {
   document.documentElement.lang = lang;
-  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = T()[e.dataset.t]; });
   $("lang").textContent = T().other;
   $("level").textContent = T().level + "1";
@@ -391,6 +422,7 @@ function startAudio() {
   if (ac) { ac.resume(); return; }
   ac = new Ctx();
   master = ac.createGain();
+  master.gain.value = 0.3; // قوة الصوت العامة
   master.connect(ac.destination);
 
   // خلفية غامقة مستمرة
@@ -421,7 +453,7 @@ function startAudio() {
   rain.loop = true;
   band.type = "bandpass";
   band.frequency.value = 2500;
-  level.gain.value = 0.025;
+  level.gain.value = 0.012;
   rain.connect(band).connect(level).connect(master);
   rain.start();
 
@@ -549,7 +581,26 @@ if (photo) {
   $("photo").src = photo;
 }
 applyLang();
-call();
+if (app.disableVerticalSwipes) app.disableVerticalSwipes();
+if (app.setHeaderColor) app.setHeaderColor("#050609");
+
+// شاشة التحميل: تكمل كي توصل بيانات اللاعب
+$("art").append(document.querySelector("#home .scene").cloneNode(true));
+let loaded = 0, arrived = false;
+const loading = setInterval(() => {
+  loaded = Math.min(arrived ? 100 : 90, loaded + 4);
+  $("loadFill").style.width = loaded + "%";
+  $("percent").textContent = loaded + "%";
+  if (loaded === 100) {
+    clearInterval(loading);
+    $("splash").classList.add("ready");
+  }
+}, 70);
+$("enter").onclick = () => {
+  $("splash").classList.add("hide");
+  setTimeout(() => $("splash").remove(), 700);
+};
+call().finally(() => { arrived = true; });
 setInterval(() => { if (!busy) draw(); }, 1000);
 </script>
 </body>
