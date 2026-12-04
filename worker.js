@@ -66,7 +66,7 @@ async function getUser(initData, token) {
 
   p.delete("hash");
   const authRaw = p.get("auth_date");
-  if (!authRaw || !/^\\d+$/.test(authRaw)) return null;
+  if (!authRaw || !/^\d+$/.test(authRaw)) return null;
   const authDate = Number(authRaw);
   const now = Math.floor(Date.now() / 1000);
   if (!Number.isSafeInteger(authDate) || authDate > now + 30 || now - authDate > 86400) return null;
