@@ -345,7 +345,7 @@ const PAGE = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Wolf Boss</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -449,7 +449,8 @@ nav{position:static;flex:none;margin:0 -12px;padding:8px 8px calc(8px + env(safe
 #splash.ready #enter{visibility:visible}
 #splash.ready #loader{visibility:hidden}
 /* خط عصري */
-body,button,input{font-family:Alexandria,sans-serif;font-weight:400}
+body,button,input{font-family:Alexandria,Montserrat,sans-serif;font-weight:400}
+html[lang=ru] body,html[lang=ru] button{font-family:Montserrat,sans-serif}
 /* المحفظة */
 #wallet{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;padding:8px;margin:0 0 8px;font-size:14px;border-radius:8px;
   background:#0b0f18;border:1px solid #2d5078;box-shadow:0 0 14px #2d507844;color:#cfe0ff}
@@ -551,32 +552,83 @@ nav button{font-size:11px;font-weight:500}
 .line .no{width:24px;color:#6f7686;font-weight:700}
 .line .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .me{position:sticky;bottom:0;display:flex;justify-content:space-between;border-color:#8a1a24;background:#14060a}
+/* مقاسات التيليفون */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{padding:8px 10px 0}
+.profile{padding:10px;margin-bottom:8px;border-radius:16px}
+.who{gap:8px}
+.avatar{width:44px;height:44px;border-radius:14px}
+.avatar span,.avatar img{border-radius:12px}
+.avatar span{line-height:40px;font-size:18px}
+.avatar img{width:40px;height:40px}
+#name{font-size:15px;line-height:1.3}
+.badge{margin-top:2px;padding:0 8px;font-size:10px}
+.score{flex:none;text-align:right;line-height:1.1}
+.score #points{font-size:22px}
+.score small{font-size:9px;letter-spacing:1px}
+.tool{width:34px;min-width:34px;height:34px;padding:0;font-size:12px;font-weight:600}
+.tool svg{width:18px;height:18px}
+.profile>.bar{margin:9px 0 3px}
+.meta{display:flex;justify-content:space-between;gap:8px}
+#home .scene{border-radius:20px}
+.chips{margin:6px 0 4px}
+.cycle{margin-bottom:6px}
+#wallet{min-height:40px;margin-bottom:6px}
+#btn{min-height:54px;padding:12px}
+nav{margin-bottom:calc(6px + env(safe-area-inset-bottom));padding:5px}
+nav button{min-width:0;flex:1;padding:6px 0}
+@media (max-height:600px){
+  .meta{display:none}
+  #wallet{min-height:34px;padding:5px}
+  #btn{min-height:46px;padding:8px}
+  nav button span{display:none}
+}
+/* قائمة اللغات */
+#langMenu{position:fixed;z-index:8;top:62px;right:max(14px,calc(50% - 226px));display:flex;flex-direction:column;gap:4px;width:150px;padding:6px;border-radius:14px;background:#0b0c11;border:1px solid #ffffff1f;box-shadow:0 14px 34px #000}
+#langMenu[hidden]{display:none}
+#langMenu button{min-height:40px;padding:8px;font-size:13px;border-radius:10px;background:transparent;border:1px solid transparent;box-shadow:none;color:#c9ced9}
+#langMenu button.on{background:#1a070a;border-color:#8a1a24;color:#fff}
+/* شاشة الترحيب */
+#splash{justify-content:center;gap:14px;padding:24px;background:radial-gradient(circle at 50% 38%,#1c060b,#010102 62%)}
+.emblem{position:relative;width:min(62vw,36vh,260px);aspect-ratio:1}
+#art{position:absolute;inset:9px;width:auto;height:auto;max-height:none;border-radius:50%;overflow:hidden;background:#030407}
+#art svg{width:100%;height:100%;max-height:none}
+.ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 25%,#8fb0d8 40%,transparent 50% 75%,#b3262f 90%,transparent);animation:spin 2.4s linear infinite;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))}
+@keyframes spin{to{transform:rotate(360deg)}}
+#splash h1{margin:10px 0 0;font-size:32px;letter-spacing:8px;text-indent:8px;animation:rise .8s both}
+.rule{width:120px;height:2px;background:linear-gradient(90deg,transparent,#b3262f,transparent)}
+#splash p{font-size:12px;letter-spacing:3px;text-transform:uppercase;animation:rise .8s .25s both}
+html[lang=ar] #splash p{letter-spacing:0}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+#loader{width:min(60vw,220px);margin-top:18px;visibility:visible}
 </style>
 </head>
 <body>
 <div id="toast" role="status"></div>
-<div id="splash">
-  <div id="art"></div>
+<div id="splash" role="status">
+  <div class="emblem"><i class="ring"></i><div id="art"></div></div>
   <h1>WOLF <em>BOSS</em></h1>
+  <div class="rule"></div>
   <p data-t="welcome"></p>
-  <div class="features"><span data-t="f1"></span><span data-t="f2"></span><span data-t="f3"></span></div>
-  <div class="foot">
-    <div id="loader"><div class="bar"><i id="loadFill"></i></div><small id="percent">0%</small></div>
-    <button id="enter" data-t="enter"></button>
-  </div>
+  <div id="loader"><div class="bar"><i id="loadFill"></i></div><small id="percent">0%</small></div>
 </div>
 <header class="card profile">
   <div class="who">
     <div class="avatar"><span id="initial">🐺</span><img id="photo" alt="" referrerpolicy="no-referrer" hidden></div>
     <div class="info"><div id="name">...</div><span class="badge" id="level"></span></div>
+    <div class="score"><div id="points" class="gold">0</div><small data-t="balance"></small></div>
     <button class="tool" id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="cross" d="M16 9l5 6M21 9l-5 6"/></svg></button>
-    <button class="tool" id="lang">العربية</button>
+    <button class="tool" id="lang" aria-label="Language">EN</button>
   </div>
-  <div class="stats">
-    <div><small data-t="balance"></small><div id="points" class="gold">0</div></div>
-    <div class="progress"><small><span data-t="next"></span> <bdi id="step">0 / 500</bdi></small><div class="bar"><i id="fill"></i></div><small><span data-t="prize"></span> <bdi id="prize">+20</bdi></small></div>
-  </div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="meta"><small><span data-t="next"></span> <bdi id="step">0 / 500</bdi></small><small><span data-t="prize"></span> <bdi id="prize">+20</bdi></small></div>
 </header>
+<div id="langMenu" hidden>
+  <button data-lang="en">English</button>
+  <button data-lang="ar">العربية</button>
+  <button data-lang="ru">Русский</button>
+</div>
 
 <section class="page on" id="home">
   <svg class="scene" viewBox="0 0 300 340" role="img" aria-label="ذئب بكوستيم أسود ونظارات سوداء">
@@ -676,7 +728,7 @@ let end = 0, mining = false, busy = false, link = "", data = null, failed = fals
 
 const TEXT = {
   en: {
-    other: "العربية", welcome: "Welcome to the pack", f1: "Dig & earn points", f2: "Daily rewards", f3: "Lucky wheel", checkin: "Daily check-in", streak: "Streak: ", day: "Day ", checkBtn: "Check in", checkDone: "Come back tomorrow", wheelTitle: "Lucky wheel", wheelNote: "1 free spin a day", spinBtn: "Spin", won: "You won ", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
+    welcome: "Welcome to the pack", f1: "Dig & earn points", f2: "Daily rewards", f3: "Lucky wheel", checkin: "Daily check-in", streak: "Streak: ", day: "Day ", checkBtn: "Check in", checkDone: "Come back tomorrow", wheelTitle: "Lucky wheel", wheelNote: "1 free spin a day", spinBtn: "Spin", won: "You won ", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
     tasksTitle: "MISSIONS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
     inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
     inviteCap: "Limit: ${REF_MAX} friends", allRefs: "All referrals", goodRefs: "Successful", seasonEnds: "SEASON ENDS IN", seasonNote: "Top 10 win bonus points", winnersTitle: "Last season: ", dayUnit: "d ", share: "Send invite",
@@ -686,7 +738,7 @@ const TEXT = {
     task: { group: "Join our group", daily: "Daily reward", mine5: "Finish 5 digs", friends3: "Bring 3 active friends" },
   },
   ar: {
-    other: "English", welcome: "مرحبا بك في القطيع", f1: "احفر واجمع النقاط", f2: "مكافآت يومية", f3: "عجلة الحظ", checkin: "تسجيل الدخول اليومي", streak: "أيام متتالية: ", day: "اليوم ", checkBtn: "سجل دخولك", checkDone: "عد غدا", wheelTitle: "عجلة الحظ", wheelNote: "لفة مجانية كل يوم", spinBtn: "أدر العجلة", won: "ربحت ", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
+    welcome: "مرحبا بك في القطيع", f1: "احفر واجمع النقاط", f2: "مكافآت يومية", f3: "عجلة الحظ", checkin: "تسجيل الدخول اليومي", streak: "أيام متتالية: ", day: "اليوم ", checkBtn: "سجل دخولك", checkDone: "عد غدا", wheelTitle: "عجلة الحظ", wheelNote: "لفة مجانية كل يوم", spinBtn: "أدر العجلة", won: "ربحت ", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
     inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
     inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", allRefs: "كل الإحالات", goodRefs: "الإحالات الناجحة", seasonEnds: "ينتهي الموسم خلال", seasonNote: "أول 10 يربحون نقاطا إضافية", winnersTitle: "الموسم السابق: ", dayUnit: "ي ", share: "إرسال الدعوة",
@@ -695,17 +747,28 @@ const TEXT = {
     digging: "الذئب يحفر...", finished: "اكتمل الحفر!", error: "حدث خطأ، أعد فتح اللعبة من البوت",
     task: { group: "انضم إلى مجموعتنا", daily: "المكافأة اليومية", mine5: "أكمل الحفر 5 مرات", friends3: "ادع 3 أصدقاء نشطين" },
   },
+  ru: {
+    welcome: "Добро пожаловать в стаю", f1: "Копай и зарабатывай", f2: "Награды каждый день", f3: "Колесо удачи", checkin: "Ежедневный вход", streak: "Дней подряд: ", day: "День ", checkBtn: "Отметиться", checkDone: "Приходи завтра", wheelTitle: "Колесо удачи", wheelNote: "1 бесплатно в день", spinBtn: "Крутить", won: "Вы выиграли ", prize: "Бонус", levelUp: "НОВЫЙ УРОВЕНЬ! ", join: "Вступить", maxed: "Макс. уровень", notJoined: "Сначала вступите в группу", checkFailed: "Не удалось проверить. Попробуйте позже", connect: "Подключить Tonkeeper", disconnect: "Отключить кошелёк?", walletWait: "Кошелёк загружается, повторите", level: "Уровень ", balance: "ОЧКИ", next: "До уровня", home: "Главная", tasks: "Задания", friends: "Друзья", top: "Рейтинг",
+    tasksTitle: "ЗАДАНИЯ", inviteTitle: "ПРИГЛАСИ ДРУЗЕЙ", topTitle: "ЛУЧШИЕ ИГРОКИ",
+    inviteText: "За каждого нового друга, завершившего первую добычу, вы получите ${REF_REWARD} очков",
+    inviteCap: "Лимит друзей: ${REF_MAX}", allRefs: "Все приглашённые", goodRefs: "Успешные", seasonEnds: "ДО КОНЦА СЕЗОНА", seasonNote: "Топ-10 получают бонусные очки", winnersTitle: "Прошлый сезон: ", dayUnit: "д ", share: "Пригласить",
+    shareText: "Заходи играть со мной в Wolf Boss 🐺", points: " очков", claim: "Забрать", rank: "Ваше место: ",
+    start: "Начать добычу", collect: "Забрать ${REWARD} очков", ready: "Босс готов",
+    digging: "Волк копает...", finished: "Добыча завершена!", error: "Ошибка. Откройте игру из бота ещё раз",
+    task: { group: "Вступи в нашу группу", daily: "Ежедневная награда", mine5: "Заверши 5 добыч", friends3: "Пригласи 3 активных друзей" },
+  },
 };
 // الحفظ في المتصفح (ممكن ما يخدمش في بعض الحالات)
 const load = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-let lang = load("lang2") === "ar" ? "ar" : "en";
+let lang = ["ar", "ru"].includes(load("lang3")) ? load("lang3") : "en";
 const T = () => TEXT[lang];
 
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = T()[e.dataset.t]; });
-  $("lang").textContent = T().other;
+  $("lang").textContent = lang.toUpperCase();
+  document.querySelectorAll("#langMenu button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
   drawWallet();
   $("level").textContent = T().level + "1";
   if (data) render(data);
@@ -1018,11 +1081,18 @@ $("share").onclick = () => {
 $("btn").onclick = () => call("mine");
 $("checkBtn").onclick = () => { $("checkBtn").disabled = true; call("daily"); };
 $("spinBtn").onclick = () => { $("spinBtn").disabled = true; call("spin"); };
-$("lang").onclick = () => {
-  lang = lang === "en" ? "ar" : "en";
-  save("lang2", lang);
-  applyLang();
-};
+$("lang").onclick = () => { $("langMenu").hidden = !$("langMenu").hidden; };
+document.querySelectorAll("#langMenu button").forEach((b) => {
+  b.onclick = () => {
+    lang = b.dataset.lang;
+    save("lang3", lang);
+    $("langMenu").hidden = true;
+    applyLang();
+  };
+});
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest("#langMenu, #lang")) $("langMenu").hidden = true;
+});
 $("mute").onclick = () => {
   muted = !muted;
   save("muted", muted ? "1" : "0");
@@ -1043,20 +1113,23 @@ if (app.setHeaderColor) app.setHeaderColor("#050609");
 
 // شاشة التحميل: تكمل كي توصل بيانات اللاعب
 $("art").append(document.querySelector("#home .scene").cloneNode(true));
-let loaded = 0, arrived = false;
+// النسخة اللي في الدائرة تعمرها كامل (بلا حواف كحلة)، الرسم نفسو ما يتبدلش
+$("art").firstElementChild.setAttribute("preserveAspectRatio", "xMidYMid slice");
+const SPLASH_MS = 3000;
+const opened = Date.now();
+let arrived = false;
 const loading = setInterval(() => {
-  loaded = Math.min(arrived ? 100 : 90, loaded + 4);
+  const passed = Date.now() - opened;
+  const loaded = Math.min(arrived ? 100 : 95, Math.floor(passed * 100 / SPLASH_MS));
   $("loadFill").style.width = loaded + "%";
   $("percent").textContent = loaded + "%";
-  if (loaded === 100) {
+  // ندخلو بعد 3 ثواني (وإذا الشبكة ثقيلة ما نستناوش أكثر من 8)
+  if (loaded === 100 || passed > 8000) {
     clearInterval(loading);
-    $("splash").classList.add("ready");
+    $("splash").classList.add("hide");
+    setTimeout(() => $("splash").remove(), 700);
   }
-}, 70);
-$("enter").onclick = () => {
-  $("splash").classList.add("hide");
-  setTimeout(() => $("splash").remove(), 700);
-};
+}, 50);
 call().finally(() => { arrived = true; });
 $("wallet").onclick = walletClick;
 loadWallet();
