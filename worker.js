@@ -7,7 +7,8 @@ const WAIT = 8 * 60 * 60; // مدة الحفر بالثواني
 const REWARD = 40;        // النقاط في كل دورة
 const REF_REWARD = 50;    // مكافأة كل صاحب نشيط
 const REF_MAX = 50;       // أقصى عدد أصحاب يتخلصو
-const DAILY = 5;          // المكافأة اليومية
+const WEEK = [5, 10, 15, 20, 25, 30, 50]; // جوائز تسجيل الدخول (7 أيام متتالية)
+const WHEEL = [5, 10, 15, 20, 5, 30, 10, 50]; // عجلة الحظ: مجانية مرة في اليوم
 // المهام اللي تتقبض مرة وحدة (col = العداد المطلوب)
 const TASKS = {
   mine5: { bit: 1, col: "cycles", goal: 5, reward: 30 },
@@ -62,6 +63,34 @@ async function payReferrer(env, id) {
   ).bind(REF_REWARD, id, REF_MAX).run();
 }
 
+const BANNER = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/banner.png";
+
+async function welcome(env, msg, origin) {
+  const name = String(msg.from.first_name || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const text = [
+    `<b>WELCOME TO WOLF BOSS, ${name}</b>`,
+    "",
+    "The city belongs to the boss. Build your name.",
+    "",
+    `⛏ <b>Dig</b> every ${WAIT / 3600} hours for ${REWARD} points`,
+    "🗓 <b>Check in</b> daily for bigger rewards",
+    "🎡 <b>Spin</b> the free wheel once a day",
+    "👥 <b>Invite</b> your crew and climb the ranking",
+    "",
+    "<i>Free to play.</i>",
+  ].join("\n");
+  const reply_markup = {
+    inline_keyboard: [
+      [{ text: "🐺 PLAY NOW", web_app: { url: origin } }],
+      [{ text: "👥 Join the pack", url: "https://t.me/" + GROUP }],
+    ],
+  };
+  const base = { chat_id: msg.chat.id, parse_mode: "HTML", reply_markup };
+  const res = await (await tg(env, "sendPhoto", { ...base, photo: BANNER, caption: text })).json();
+  // إذا الصورة ما خدمتش نبعثو النص برك
+  if (!res.ok) await tg(env, "sendMessage", { ...base, text });
+}
+
 export default {
   // تتنادى كل دقيقة من Cron
   async scheduled(event, env, ctx) {
@@ -79,6 +108,7 @@ export default {
       for (const col of [
         "referrer INTEGER", "ref_paid INTEGER DEFAULT 0", "friends INTEGER DEFAULT 0",
         "cycles INTEGER DEFAULT 0", "daily INTEGER DEFAULT 0", "done INTEGER DEFAULT 0", "lv INTEGER DEFAULT 1",
+        "streak INTEGER DEFAULT 0", "spun INTEGER DEFAULT 0",
         "notified INTEGER DEFAULT 0", "banned INTEGER DEFAULT 0", "seen INTEGER DEFAULT 0",
       ]) {
         try {
@@ -106,11 +136,7 @@ export default {
           (await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(ref).first());
         await env.DB.prepare("INSERT OR IGNORE INTO users (id, name, referrer) VALUES (?, ?, ?)")
           .bind(msg.from.id, msg.from.first_name, valid ? ref : null).run();
-        await tg(env, "sendMessage", {
-          chat_id: msg.chat.id,
-          text: "Welcome to Wolf Boss 🐺",
-          reply_markup: { inline_keyboard: [[{ text: "🎮 Play", web_app: { url: url.origin } }]] },
-        });
+        await welcome(env, msg, url.origin);
       }
       return new Response("ok");
     }
@@ -126,7 +152,7 @@ export default {
       const me = await env.DB.prepare("UPDATE users SET seen = ? WHERE id = ? AND banned = 0").bind(now, user.id).run();
       if (!me.meta.changes) return new Response("banned", { status: 403 });
 
-      let notice = "", levelUp = null;
+      let notice = "", levelUp = null, spin = null;
       if (action === "mine") {
         // نحسبو المكافأة إذا كمل الوقت (مرة وحدة برك)
         const claim = await env.DB.prepare(
@@ -140,8 +166,19 @@ export default {
             .bind(now, user.id).run();
         }
       } else if (action === "daily") {
-        await env.DB.prepare("UPDATE users SET points = points + ?, daily = ? WHERE id = ? AND daily < ?")
-          .bind(DAILY, today(), user.id, today()).run();
+        // السلسلة تكمل إذا سجل البارح، وإلا ترجع لليوم الأول
+        const day = today();
+        const next = "(CASE WHEN daily = ?1 - 1 THEN (streak % 7) + 1 ELSE 1 END)";
+        const cases = WEEK.map((p, i) => `WHEN ${i + 1} THEN ${p}`).join(" ");
+        await env.DB.prepare(
+          `UPDATE users SET points = points + (CASE ${next} ${cases} END), streak = ${next}, daily = ?1 WHERE id = ?2 AND daily < ?1`
+        ).bind(day, user.id).run();
+      } else if (action === "spin") {
+        // النتيجة يختارها السيرفر برك
+        const index = crypto.getRandomValues(new Uint32Array(1))[0] % WHEEL.length;
+        const r = await env.DB.prepare("UPDATE users SET points = points + ?, spun = ? WHERE id = ? AND spun < ?")
+          .bind(WHEEL[index], today(), user.id, today()).run();
+        if (r.meta.changes) spin = { index, prize: WHEEL[index] };
       } else if (action === "group") {
         // البوت لازم يكون أدمين في القروب باش يتأكد
         const res = await (await tg(env, "getChatMember", { chat_id: "@" + GROUP, user_id: user.id })).json();
@@ -161,7 +198,7 @@ export default {
       }
 
       const read = () => env.DB.prepare(
-        "SELECT name, points, started, friends, cycles, daily, done, lv FROM users WHERE id = ?"
+        "SELECT name, points, started, friends, cycles, daily, done, lv, streak, spun FROM users WHERE id = ?"
       ).bind(user.id).first();
       let row = await read();
       // جائزة المستوى تتعطى مرة وحدة لكل مستوى
@@ -173,8 +210,13 @@ export default {
         row = await read();
       }
       const left = row.started ? Math.max(0, row.started + WAIT - now) : 0;
+      const claimed = row.daily >= today();
+      const daily = {
+        claimed, rewards: WEEK,
+        done: claimed ? row.streak || 1 : row.daily === today() - 1 ? row.streak % 7 : 0,
+      };
+      const wheel = { ready: row.spun < today(), prizes: WHEEL };
       const tasks = [
-        { id: "daily", reward: DAILY, have: 1, goal: 1, done: row.daily >= today() },
         { id: "group", reward: GROUP_REWARD, have: 1, goal: 1, done: (row.done & GROUP_BIT) !== 0, url: "https://t.me/" + GROUP },
         ...Object.entries(TASKS).map(([id, t]) => ({
           id, reward: t.reward, goal: t.goal,
@@ -195,7 +237,7 @@ export default {
 
       return Response.json({
         name: row.name, points: row.points, started: row.started, left,
-        friends: row.friends, tasks, top, rank, notice, levelUp,
+        friends: row.friends, tasks, daily, wheel, spin, top, rank, notice, levelUp,
         level: row.lv,
         from: need(row.lv),
         to: row.lv < MAX_LEVEL ? need(row.lv + 1) : 0,
@@ -222,7 +264,7 @@ const PAGE = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Wolf Boss</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Changa:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700&display=swap">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -326,7 +368,7 @@ nav{position:static;flex:none;margin:0 -12px;padding:8px 8px calc(8px + env(safe
 #splash.ready #enter{visibility:visible}
 #splash.ready #loader{visibility:hidden}
 /* خط عصري */
-body,button{font-family:Rajdhani,Changa,sans-serif;font-weight:600}
+body,button,input{font-family:Alexandria,sans-serif;font-weight:400}
 /* المحفظة */
 #wallet{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;padding:8px;margin:0 0 8px;font-size:14px;border-radius:8px;
   background:#0b0f18;border:1px solid #2d5078;box-shadow:0 0 14px #2d507844;color:#cfe0ff}
@@ -368,16 +410,58 @@ h3{letter-spacing:4px;color:#aab1bf}
 #toast{position:fixed;z-index:9;left:50%;top:12px;transform:translate(-50%,-160%);visibility:hidden;width:max-content;max-width:90%;padding:12px 18px;border-radius:14px;
   background:#0d0608;border:1px solid #8a1a24;box-shadow:0 10px 30px #000;color:#f0e6e8;transition:.35s}
 #toast.on{transform:translate(-50%,0);visibility:visible}
+/* خط موحد وتنسيق */
+body{font-size:14px;line-height:1.5}
+b,h1,h3,#name,#points,#btn,.cta,#enter,#share{font-weight:600}
+h3{font-size:13px;letter-spacing:3px;text-transform:uppercase;margin:18px 0 8px}
+small{font-size:11px;font-weight:400}
+#btn,#share{font-size:15px;letter-spacing:2px}
+.row button,.tool{font-size:12px;font-weight:500}
+#status{font-size:13px}
+nav button{font-size:11px;font-weight:500}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;text-align:left;margin-bottom:10px}
+.head b{font-size:15px}
+.cta{min-height:46px;padding:10px;margin-top:10px;font-size:13px;letter-spacing:1px;border-radius:12px;background:linear-gradient(180deg,#6e0f19,#2c0408);border:1px solid #8a1a24;color:#f0e6e8}
+.cta:disabled{opacity:1;background:#08090c;border-color:#ffffff10;color:#6f7686}
+#week{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.day{display:flex;flex-direction:column;align-items:center;padding:7px 2px;border-radius:10px;background:#08090c;border:1px solid #ffffff10}
+.day:last-child{grid-column:span 2;border-color:#4a3d1c}
+.day b{font-size:15px;color:#b99650}
+.day.done{background:#0b1a12;border-color:#1c4a33}
+.day.done b{color:#6fbf95}
+.day.next{border-color:#a8222e;background:#1a070a;box-shadow:0 0 12px #6d111a66}
+.wheelBox{position:relative;width:min(68vw,240px);aspect-ratio:1;margin:6px auto 0}
+#wheel{position:absolute;inset:0;border-radius:50%;border:5px solid #1b1d25;box-shadow:0 0 0 1px #8a1a24,0 10px 30px #000;
+  background:conic-gradient(#4d0b13 0 45deg,#0d0f15 0 90deg,#4d0b13 0 135deg,#0d0f15 0 180deg,#4d0b13 0 225deg,#0d0f15 0 270deg,#4d0b13 0 315deg,#0d0f15 0);
+  transition:transform 4s cubic-bezier(.12,.7,.1,1)}
+#wheel span{position:absolute;inset:0;display:flex;justify-content:center;padding-top:9%;font-weight:700;font-size:16px;color:#e8d7a8}
+.pointer{position:absolute;z-index:2;left:50%;top:-6px;margin-left:-10px;border:10px solid transparent;border-top:18px solid #e8d7a8;border-bottom:0}
+.hub{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;background:#050609;border:2px solid #8a1a24;color:#e8d7a8}
+/* شاشة الترحيب */
+#splash{justify-content:space-between;gap:8px;padding:calc(20px + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom))}
+#art{flex:1;min-height:0;width:100%;max-height:52vh}
+#art svg{max-height:100%}
+#splash h1{margin:0;font-size:34px;font-weight:700;letter-spacing:6px}
+#splash h1 em{font-style:normal;color:#c32b38}
+#splash p{margin:0;font-size:13px;color:#8b92a3;letter-spacing:1px}
+.features{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.features span{padding:5px 12px;font-size:11px;border-radius:20px;border:1px solid #ffffff14;background:#0a0b10;color:#c9ced9}
+.foot{width:100%;max-width:300px;height:76px;display:grid;align-items:center;justify-items:center}
+.foot>*{grid-area:1/1}
+#loader,#enter{width:100%}
 </style>
 </head>
 <body>
 <div id="toast" role="status"></div>
 <div id="splash">
   <div id="art"></div>
-  <h1>WOLF BOSS</h1>
-  <small data-t="welcome"></small>
-  <div id="loader"><div class="bar"><i id="loadFill"></i></div><small id="percent">0%</small></div>
-  <button id="enter" data-t="enter"></button>
+  <h1>WOLF <em>BOSS</em></h1>
+  <p data-t="welcome"></p>
+  <div class="features"><span data-t="f1"></span><span data-t="f2"></span><span data-t="f3"></span></div>
+  <div class="foot">
+    <div id="loader"><div class="bar"><i id="loadFill"></i></div><small id="percent">0%</small></div>
+    <button id="enter" data-t="enter"></button>
+  </div>
 </div>
 <header class="card profile">
   <div class="who">
@@ -439,7 +523,19 @@ h3{letter-spacing:4px;color:#aab1bf}
   <button id="btn" disabled>...</button>
 </section>
 
-<section class="page" id="tasks"><h3 data-t="tasksTitle"></h3><div id="taskList"></div></section>
+<section class="page" id="tasks">
+  <div class="card">
+    <div class="head"><b data-t="checkin"></b><small id="streakText"></small></div>
+    <div id="week"></div>
+    <button id="checkBtn" class="cta"></button>
+  </div>
+  <div class="card">
+    <div class="head"><b data-t="wheelTitle"></b><small data-t="wheelNote"></small></div>
+    <div class="wheelBox"><i class="pointer"></i><div id="wheel"></div><span class="hub">WB</span></div>
+    <button id="spinBtn" class="cta"></button>
+  </div>
+  <h3 data-t="tasksTitle"></h3><div id="taskList"></div>
+</section>
 
 <section class="page" id="friends">
   <h3 data-t="inviteTitle"></h3>
@@ -465,8 +561,8 @@ let end = 0, mining = false, busy = false, link = "", data = null, failed = fals
 
 const TEXT = {
   en: {
-    other: "العربية", welcome: "Welcome to the pack", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
-    tasksTitle: "TASKS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
+    other: "العربية", welcome: "Welcome to the pack", f1: "Dig & earn points", f2: "Daily rewards", f3: "Lucky wheel", checkin: "Daily check-in", streak: "Streak: ", day: "Day ", checkBtn: "Check in", checkDone: "Come back tomorrow", wheelTitle: "Lucky wheel", wheelNote: "1 free spin a day", spinBtn: "Spin", won: "You won ", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
+    tasksTitle: "MISSIONS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
     inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
     inviteCap: "Limit: ${REF_MAX} friends", activeFriends: "Your active friends", share: "Send invite",
     shareText: "Come play Wolf Boss with me 🐺", points: " points", claim: "Claim", rank: "Your rank: ",
@@ -475,7 +571,7 @@ const TEXT = {
     task: { group: "Join our group", daily: "Daily reward", mine5: "Finish 5 digs", friends3: "Bring 3 active friends" },
   },
   ar: {
-    other: "English", welcome: "مرحبا بك في القطيع", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
+    other: "English", welcome: "مرحبا بك في القطيع", f1: "احفر واجمع النقاط", f2: "مكافآت يومية", f3: "عجلة الحظ", checkin: "تسجيل الدخول اليومي", streak: "أيام متتالية: ", day: "اليوم ", checkBtn: "سجل دخولك", checkDone: "عد غدا", wheelTitle: "عجلة الحظ", wheelNote: "لفة مجانية كل يوم", spinBtn: "أدر العجلة", won: "ربحت ", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
     inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
     inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", activeFriends: "أصدقاؤك النشطون", share: "إرسال الدعوة",
@@ -670,14 +766,27 @@ function toast(text) {
   toastTimer = setTimeout(() => $("toast").classList.remove("on"), 3200);
 }
 
+let angle = 0;
+function turnWheel(spin) {
+  // المؤشر الفوق: ندورو حتى توقف خانة الجائزة تحتو
+  angle = Math.ceil(angle / 360) * 360 + 360 * 5 + (360 - (spin.index * 45 + 22.5));
+  $("wheel").style.transform = "rotate(" + angle + "deg)";
+  return new Promise((done) => setTimeout(() => {
+    if (ac && !muted) [523, 659, 784].forEach((f, i) => tone(f, f, 0.4, 0.2, "triangle", i * 0.09));
+    done();
+  }, 4100));
+}
+
 async function call(action) {
   busy = true; failed = false; draw();
   try {
     const r = await fetch("/api", { method: "POST", body: JSON.stringify({ initData: app.initData, action }) });
     if (!r.ok) throw 0;
     const d = await r.json();
+    if (d.spin) await turnWheel(d.spin);
     render(d);
-    if (d.levelUp) toast(T().levelUp + d.levelUp.level + "  +" + d.levelUp.reward);
+    if (d.spin) toast(T().won + d.spin.prize + T().points);
+    else if (d.levelUp) toast(T().levelUp + d.levelUp.level + "  +" + d.levelUp.reward);
     else if (d.notice) toast(T()[d.notice]);
     busy = false; draw();
   } catch (e) {
@@ -701,6 +810,25 @@ function render(d) {
   link = d.link;
   $("link").textContent = link;
   $("count").textContent = d.friends;
+
+  $("streakText").textContent = T().streak + d.daily.done;
+  $("week").replaceChildren(...d.daily.rewards.map((p, i) => {
+    const state = i < d.daily.done ? " done" : i === d.daily.done && !d.daily.claimed ? " next" : "";
+    const cell = el("div", "day" + state);
+    cell.append(el("small", "", T().day + (i + 1)), el("b", "", i < d.daily.done ? "✓" : "+" + p));
+    return cell;
+  }));
+  $("checkBtn").textContent = d.daily.claimed ? T().checkDone : T().checkBtn;
+  $("checkBtn").disabled = d.daily.claimed;
+  if (!$("wheel").children.length) {
+    $("wheel").append(...d.wheel.prizes.map((p, i) => {
+      const slice = el("span", "", p);
+      slice.style.transform = "rotate(" + (i * 45 + 22.5) + "deg)";
+      return slice;
+    }));
+  }
+  $("spinBtn").textContent = d.wheel.ready ? T().spinBtn : T().checkDone;
+  $("spinBtn").disabled = !d.wheel.ready;
 
   $("taskList").replaceChildren(...d.tasks.map((t) => {
     const row = el("div", "card row");
@@ -752,6 +880,8 @@ $("share").onclick = () => {
   if (link) app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(T().shareText));
 };
 $("btn").onclick = () => call("mine");
+$("checkBtn").onclick = () => { $("checkBtn").disabled = true; call("daily"); };
+$("spinBtn").onclick = () => { $("spinBtn").disabled = true; call("spin"); };
 $("lang").onclick = () => {
   lang = lang === "en" ? "ar" : "en";
   save("lang2", lang);
