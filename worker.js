@@ -2,7 +2,7 @@
 // المطلوب: Secret اسمو BOT_TOKEN و D1 binding اسمو DB
 
 const WAIT = 8 * 60 * 60; // مدة الحفر بالثواني
-const REWARD = 10;        // النقاط في كل دورة
+const REWARD = 40;        // النقاط في كل دورة
 const REF_REWARD = 50;    // مكافأة كل صاحب نشيط
 const REF_MAX = 50;       // أقصى عدد أصحاب يتخلصو
 const DAILY = 5;          // المكافأة اليومية
@@ -11,6 +11,7 @@ const TASKS = {
   mine5: { bit: 1, col: "cycles", goal: 5, reward: 30 },
   friends3: { bit: 2, col: "friends", goal: 3, reward: 50 },
 };
+const ICON = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/icon.png";
 const today = () => Math.floor((Date.now() / 1000 + 3600) / 86400); // توقيت الجزائر
 let botName; // يوزر البوت (يتجاب مرة وحدة)
 
@@ -158,6 +159,13 @@ export default {
       });
     }
 
+    // ملف التعريف اللي تقراه المحفظة (TON Connect)
+    if (url.pathname === "/tonconnect-manifest.json")
+      return Response.json(
+        { url: url.origin, name: "Wolf Boss", iconUrl: ICON },
+        { headers: { "access-control-allow-origin": "*" } }
+      );
+
     return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
   },
 };
@@ -168,6 +176,8 @@ const PAGE = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Wolf Boss</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -270,6 +280,13 @@ nav{position:static;flex:none;margin:0 -12px;padding:8px 8px calc(8px + env(safe
   background:linear-gradient(180deg,#a3222e,#4d0b12);box-shadow:0 0 22px #b3262f66}
 #splash.ready #enter{visibility:visible}
 #splash.ready #loader{visibility:hidden}
+/* خط عصري */
+body,button{font-family:"Readex Pro",sans-serif}
+/* المحفظة */
+#wallet{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;padding:8px;margin:0 0 8px;font-size:14px;border-radius:8px;
+  background:#0b0f18;border:1px solid #2d5078;box-shadow:0 0 14px #2d507844;color:#cfe0ff}
+#wallet svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#wallet.linked{border-color:#2f7d55;color:#9be5bd}
 </style>
 </head>
 <body>
@@ -335,6 +352,7 @@ nav{position:static;flex:none;margin:0 -12px;padding:8px 8px calc(8px + env(safe
     <rect x=".5" y=".5" width="299" height="339" rx="18" fill="none" stroke="#2c303b"/>
   </svg>
   <p id="status">...</p>
+  <button id="wallet"><svg viewBox="0 0 24 24"><path d="M3 7h16v13H3zM3 7l13-3v3M15 13.500h4"/></svg><span id="walletText"></span></button>
   <button id="btn" disabled>...</button>
 </section>
 
@@ -364,7 +382,7 @@ let end = 0, mining = false, busy = false, link = "", data = null, failed = fals
 
 const TEXT = {
   en: {
-    other: "العربية", welcome: "Welcome to the pack", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
+    other: "العربية", welcome: "Welcome to the pack", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
     tasksTitle: "TASKS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
     inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
     inviteCap: "Limit: ${REF_MAX} friends", activeFriends: "Your active friends", share: "Send invite",
@@ -374,7 +392,7 @@ const TEXT = {
     task: { daily: "Daily reward", mine5: "Finish 5 digs", friends3: "Bring 3 active friends" },
   },
   ar: {
-    other: "English", welcome: "مرحبا بك في القطيع", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
+    other: "English", welcome: "مرحبا بك في القطيع", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
     inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
     inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", activeFriends: "أصدقاؤك النشطون", share: "إرسال الدعوة",
@@ -394,9 +412,54 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = T()[e.dataset.t]; });
   $("lang").textContent = T().other;
+  drawWallet();
   $("level").textContent = T().level + "1";
   if (data) render(data);
   draw();
+}
+
+// ربط المحفظة: قراءة العنوان برك، بلا أي دفع
+let ton = null, address = "";
+
+function drawWallet() {
+  $("walletText").textContent = address ? "✓ " + address.slice(0, 6) + "..." + address.slice(-4) : T().connect;
+  $("wallet").classList.toggle("linked", !!address);
+}
+
+function loadWallet() {
+  const script = document.createElement("script");
+  script.src = "https://unpkg.com/@tonconnect/ui@6.2.1/dist/tonconnect-ui.min.js";
+  script.onload = () => {
+    ton = new window.TON_CONNECT_UI.TonConnectUI({ manifestUrl: location.origin + "/tonconnect-manifest.json" });
+    ton.onStatusChange((w) => {
+      const raw = w ? w.account.address : "";
+      address = raw && window.TON_CONNECT_UI.toUserFriendlyAddress ? window.TON_CONNECT_UI.toUserFriendlyAddress(raw) : raw;
+      drawWallet();
+    });
+  };
+  script.onerror = () => script.remove();
+  document.head.append(script);
+}
+
+async function walletClick() {
+  if (!ton) {
+    $("status").textContent = T().walletWait;
+    if (!document.querySelector("script[src*=tonconnect]")) loadWallet();
+    return;
+  }
+  if (address) {
+    const off = () => ton.disconnect();
+    if (app.showConfirm) app.showConfirm(T().disconnect, (ok) => { if (ok) off(); });
+    else off();
+    return;
+  }
+  // باش ترجع للبوت بعد الموافقة في المحفظة
+  if (link) ton.uiOptions = { actionsConfiguration: { twaReturnUrl: link.split("?")[0] } };
+  try {
+    await ton.openSingleWalletModal("tonkeeper");
+  } catch (e) {
+    ton.openModal();
+  }
 }
 
 // الأصوات مصنوعة بالكود (بلا ملفات)
@@ -601,6 +664,8 @@ $("enter").onclick = () => {
   setTimeout(() => $("splash").remove(), 700);
 };
 call().finally(() => { arrived = true; });
+$("wallet").onclick = walletClick;
+loadWallet();
 setInterval(() => { if (!busy) draw(); }, 1000);
 </script>
 </body>
