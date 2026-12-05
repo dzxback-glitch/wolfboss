@@ -1064,7 +1064,7 @@ body[data-page=home] #lang{grid-column:5;grid-row:1}
 <section class="page" id="game">
 <div class="gameBanner"><small>WOLFBOSS / GAMING HUB</small><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="80" cy="50" r="46" fill="none" stroke="#d9b45a" opacity=".25"/><path d="M45 28h70q15 0 20 18l9 25q3 15-11 12l-25-20H52L27 83q-14 3-11-12l9-25q5-18 20-18Z" fill="#15171d" stroke="#e8ce91" stroke-width="3"/><path d="M40 47h22M51 36v22" stroke="#e8ce91" stroke-width="4" stroke-linecap="round"/><circle cx="113" cy="43" r="5" fill="#e8ce91"/><circle cx="124" cy="54" r="5" fill="#a67b30"/></svg><h2>THE GAME</h2><p data-t="gameIntro"></p><span class="gameStatus" data-t="gameComing"></span></div>
 <div class="hubHeading"><b data-t="gameLibrary"></b><small>00 <span data-t="gameAvailable"></span></small></div>
-<button style="width:100%;padding:15px;margin:12px 0;background:#292016;color:#f3d38b;border:1px solid #70552b;border-radius:12px" onclick="document.getElementById('goldFrame').hidden=false;document.getElementById('goldFrame').src='/gold-rush'">GOLD RUSH · PLAY</button><iframe id="goldFrame" title="Gold Rush" hidden style="width:100%;height:650px;border:0"></iframe><div class="gameTiles"><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8l35 35-6 6L6 14V8zM52 8L17 43l6 6 35-35V8zM11 40l13 13M40 53l13-13"/></svg><b data-t="gameSlotOne"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M8 24l12-14h24l12 14-24 31zM8 24h48M20 10l12 45 12-45"/></svg><b data-t="gameSlotTwo"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8h40v48H12zM19 15h26v21H19zM20 45h12M26 39v12M42 45h3"/></svg><b data-t="gameSlotThree"></b><small data-t="soon"></small></div></div><p class="hubFoot" data-t="gameNote"></p></section>
+<button style="width:100%;padding:15px;margin:12px 0;background:#292016;color:#f3d38b;border:1px solid #70552b;border-radius:12px" onclick="openGoldRush()">GOLD RUSH · PLAY</button><div class="gameTiles"><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8l35 35-6 6L6 14V8zM52 8L17 43l6 6 35-35V8zM11 40l13 13M40 53l13-13"/></svg><b data-t="gameSlotOne"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M8 24l12-14h24l12 14-24 31zM8 24h48M20 10l12 45 12-45"/></svg><b data-t="gameSlotTwo"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8h40v48H12zM19 15h26v21H19zM20 45h12M26 39v12M42 45h3"/></svg><b data-t="gameSlotThree"></b><small data-t="soon"></small></div></div><p class="hubFoot" data-t="gameNote"></p></section>
 <section class="page" id="profile">
   <div class="profileTop"><h3 data-t="profileTitle"></h3><button id="profileBack" data-t="backHome"></button></div>
 <div class="profileHero"><div class="profileIdentity"><div class="profilePortrait"><span id="profileInitial">🐺</span><img id="profilePhoto" alt="" referrerpolicy="no-referrer" hidden></div><div class="profileIdentityText"><b id="profileName">—</b><small id="profileLevel">—</small></div></div><div class="profileBalance"><small data-t="profilePoints"></small><strong><bdi id="profileWB">0</bdi> <span>WB</span></strong></div><div class="profileTrack"><i id="profileProgress"></i></div><small id="profileProgressText"></small></div>
@@ -1939,6 +1939,17 @@ call().finally(() => { arrived = true; });
 $("wallet").onclick = walletClick;
 loadWallet();
 setInterval(() => { if (!busy) draw(); }, 1000);
+
+window.openGoldRush=function(){
+ if(document.getElementById('goldOverlay'))return;
+ const overlay=document.createElement('div');overlay.id='goldOverlay';overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#050608;display:flex;flex-direction:column;height:100%;';
+ const close=document.createElement('button');close.textContent='‹ THE GAME';close.style.cssText='flex:none;padding:14px;background:#111;color:#e9c77a;border:0;text-align:left;font-weight:bold';
+ const frame=document.createElement('iframe');frame.title='Gold Rush';frame.style.cssText='flex:1;min-height:0;width:100%;border:0;display:block';frame.src='/gold-rush';
+ const previous=document.body.style.overflow;document.body.style.overflow='hidden';
+ let reward=false;const listener=e=>{if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='goldRushReward')reward=true};
+ window.addEventListener('message',listener);close.onclick=()=>{window.removeEventListener('message',listener);overlay.remove();document.body.style.overflow=previous;if(reward)location.reload()};
+ overlay.append(close,frame);document.body.append(overlay);
+};
 </script>
 </body>
 </html>`;

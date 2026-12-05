@@ -3,10 +3,12 @@ const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 const target=l=>300+150*(l-1);
 const pick=l=>{const r=random(),p=Math.min(.42,.1+.025*(l-1));return r<p?4:r<p+.09?3:r<p+.43?1:r<.92?2:0};
 const board=l=>Array.from({length:9},()=>pick(l));
-const fresh=()=>({level:1,lives:3,score:0,streak:0,tiles:board(1),lockUntil:0,last:0});
-export function move(s,i,now){
+const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
+export function tileAt(seed,tick,i,l){let x=(seed^Math.imul(tick+1,0x9e3779b1)^Math.imul(i+1,0x85ebca6b))>>>0;x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);const r=((x^(x>>>16))>>>0)/4294967296,p=Math.min(.42,.1+.025*(l-1));return r<p?4:r<p+.09?3:r<p+.43?1:r<.92?2:0;}
+const fresh=()=>({seed:seed(),epoch:Date.now(),level:1,lives:3,score:0,streak:0,tiles:board(1),lockUntil:0,last:0});
+export function move(s,i,now,tick){
  if(!Number.isInteger(i)||i<0||i>8||s.lockUntil||now-s.last<150)return null;
- const t=s.tiles[i]; if(!t)return null;
+ const current=Math.floor((now-s.epoch+i*29)/260);if(!Number.isInteger(tick)||tick<current-2||tick>current+1||tick<0)return null;const t=tileAt(s.seed,tick,i,s.level);if(!t)return null;
  s.last=now;
  if(t===4){s.lives--;s.streak=0;}
  else if(t===2){s.score=Math.max(0,s.score-5);s.streak=0;}
@@ -14,8 +16,8 @@ export function move(s,i,now){
  s.tiles[i]=pick(s.level);
  if(!s.tiles.some(t=>t===1||t===3))s.tiles[(i+4)%9]=1;
  let reward=0;
- if(!s.lives){s.lockUntil=now+86400000;reward=s.level*10;}
- else if(s.score>=target(s.level)){s.level++;s.score=0;s.streak=0;s.tiles=board(s.level);}
+ if(!s.lives||s.level>=10&&s.score>=target(s.level)){s.lives=0;s.lockUntil=now+86400000;reward=s.level*10;}
+ else if(s.score>=target(s.level)){s.level++;s.seed=seed();s.epoch=now;s.score=0;s.streak=0;s.tiles=board(s.level);}
  return {state:s,reward};
 }
 export async function goldRush(env,id,body){
@@ -23,11 +25,12 @@ export async function goldRush(env,id,body){
  await env.DB.prepare("INSERT OR IGNORE INTO gold_rush(id,state) VALUES (?,?)").bind(id,JSON.stringify(fresh())).run();
  const row=await env.DB.prepare("SELECT version,state FROM gold_rush WHERE id=?").bind(id).first();
  let s=JSON.parse(row.state), now=Date.now();
+ if(s.seed===undefined){s.seed=seed();s.epoch=now;await env.DB.prepare("UPDATE gold_rush SET state=? WHERE id=? AND version=?").bind(JSON.stringify(s),id,row.version).run();}
  if(body.action==="goldState")return Response.json({state:s,version:row.version,now});
  if(body.version!==row.version)return Response.json({error:"stale",state:s,version:row.version,now},{status:409});
  let result;
  if(body.action==="goldStart"&&s.lockUntil&&now>=s.lockUntil)result={state:fresh(),reward:0};
- else if(body.action==="goldHit")result=move(s,body.index,now);
+ else if(body.action==="goldHit")result=move(s,body.index,now,body.tick);
  if(!result)return Response.json({error:"invalid move",state:s,version:row.version,now},{status:409});
  // D1 batch is atomic; credit only if the preceding guarded update succeeded.
  const writes=await env.DB.batch([
