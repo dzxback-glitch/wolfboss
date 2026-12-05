@@ -967,7 +967,7 @@ nav button[data-page=game] span{display:block;font-size:9px;white-space:nowrap}
 .profileHero{border:1px solid #8c703e;border-radius:20px;padding:15px;background:radial-gradient(ellipse at top right,#42351e,#15171d 65%);box-shadow:0 8px 24px #0005}.profileIdentity{display:flex;align-items:center;gap:11px}.profilePortrait{position:relative;width:54px;height:54px;flex:none;border:2px solid #d9b45a;border-radius:50%;background:#111216;display:grid;place-items:center;font-size:24px;overflow:hidden}.profilePortrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.profileIdentityText{min-width:0;display:flex;flex-direction:column;gap:4px}.profileIdentityText b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}.profileIdentityText small{color:#e8ce91}.profileBalance{display:flex;flex-direction:column;margin:15px 0 10px;gap:3px}.profileBalance small{color:#b6b1a7}.profileBalance strong{font-size:32px;color:#f4d58a;line-height:1.1}.profileBalance strong span{font-size:13px}.profileTrack{height:5px;border-radius:5px;background:#ffffff16;overflow:hidden;margin-bottom:6px}.profileTrack i{display:block;height:100%;background:linear-gradient(90deg,#a77b32,#ffe7a4);transition:width .4s}#profileProgressText{font-size:10px;color:#b6b1a7}
 .profileTabs{display:flex;gap:5px;background:#111216;border:1px solid #ffffff12;border-radius:13px;padding:4px;margin:12px 0}.profileTabs button{flex:1;min-width:0;min-height:40px;padding:5px 2px;font-size:11px;background:none;color:#aab1bf;border:0;box-shadow:none;border-radius:9px;overflow-wrap:anywhere}.profileTabs button.selected{background:linear-gradient(135deg,#f7dc93,#c29a4b);color:#181109;font-weight:700}#profile [hidden]{display:none!important}#profile .withdrawCard{margin-top:0;padding:16px}#profile .price,#profile .purse{border:1px solid #ffffff15}
 #headerGram{display:none}
-body[data-page=home] #headerGram{display:flex;grid-column:3;grid-row:1;align-items:center;justify-content:center;gap:3px;min-width:0;max-width:112px;height:32px;padding:0 6px;border:1px solid #8c7546;border-radius:8px;background:#141414;color:#e5c478;font-size:10px;white-space:nowrap}
+body[data-page=home] #headerGram{display:flex;grid-column:3;grid-row:1;align-items:center;justify-content:center;gap:3px;min-width:0;max-width:112px;height:32px;padding:0 6px;border:1px solid #8c7546;border-radius:8px;background:#141414;color:#fff;font-size:10px;white-space:nowrap}
 #headerGramValue{overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:700}
 #headerGram svg{width:12px;height:12px;flex:none}
 body[data-page=home] #lang{grid-column:5;grid-row:1}
@@ -1307,7 +1307,7 @@ function drawPurse() {
   $("purseAddress").textContent = address ? address.slice(0, 6) + "..." + address.slice(-4) : "";
   $("swapConnect").textContent = T().connect;
   $("gramBalance").textContent = gram === null ? "..." : gram === false ? "—" : gram;
-  $("headerGramValue").textContent = !address ? "—" : gram === null ? "..." : gram === false ? "—" : gram;
+  $("headerGramValue").textContent = !address ? "—" : gram === null ? "..." : gram === false ? "—" : Number(gram).toFixed(2);
   $("headerGram").title = T().gramBalance + ": " + $("headerGramValue").textContent;
   $("balanceError").hidden = gram !== false;
   drawPrice();
