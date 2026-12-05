@@ -1424,14 +1424,21 @@ $("fab").onclick = () => openSheet(true);
 $("closeSheet").onclick = () => openSheet(false);
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) openSheet(false); };
 
-let adBusy = false, adController = null, adBlockId = "";
+let adBusy = false;
 function loadAds() {
-  if (window.Adsgram) return Promise.resolve();
+  if (typeof window.show_12429777 === "function") return Promise.resolve();
   return new Promise((done, fail) => {
     const script = document.createElement("script");
-    script.src = "https://sad.adsgram.ai/js/sad.min.js";
-    script.onload = done;
-    script.onerror = () => { script.remove(); fail(); };
+    script.src = "https://libtl.com/sdk.js";
+    script.dataset.zone = "12429777";
+    script.dataset.sdk = "show_12429777";
+    const timer = setTimeout(() => { script.remove(); fail(new Error("Ad SDK timeout")); }, 15000);
+    script.onload = () => {
+      clearTimeout(timer);
+      if (typeof window.show_12429777 === "function") done();
+      else { script.remove(); fail(new Error("Ad SDK unavailable")); }
+    };
+    script.onerror = () => { clearTimeout(timer); script.remove(); fail(new Error("Ad SDK failed")); };
     document.head.append(script);
   });
 }
@@ -1451,14 +1458,12 @@ async function watchAd() {
   drawAds();
   try {
     await loadAds();
-    if (!adController || adBlockId !== data.ads.block) {
-      adBlockId = data.ads.block;
-      adController = window.Adsgram.init({ blockId: adBlockId });
-    }
     await call("adStart");
-    if (ac) ac.suspend(); // الموسيقى تسكت وقت الإعلان
-    await adController.show(); // تكمل غير إذا تفرج اللاعب الإعلان للآخر
+    if (failed) throw new Error("Ad start failed");
+    if (ac) ac.suspend();
+    await window.show_12429777();
     await call("adDone");
+    if (failed) throw new Error("Ad reward failed");
   } catch (e) {
     toast(T().adFail);
   }
