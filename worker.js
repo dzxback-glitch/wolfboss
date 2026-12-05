@@ -397,8 +397,8 @@ body{margin:0;padding:12px 16px 90px;background:#0d1020;color:#fff;font-family:s
 .gold{color:#d4af37;font-weight:bold}
 #points{font-size:32px}
 .scene{display:block;width:100%;max-height:46vh;border-radius:16px}
-button{width:100%;padding:15px;font-size:18px;font-weight:bold;border:0;border-radius:14px;background:#d4af37;color:#111}
-button:disabled{opacity:.45}
+:is(:is(.profile,.page,nav,#sheet,#langMenu,#splash) button,button#fab){width:100%;padding:15px;font-size:18px;font-weight:bold;border:0;border-radius:14px;background:#d4af37;color:#111}
+:is(:is(.profile,.page,nav,#sheet,#langMenu,#splash) button,button#fab):disabled{opacity:.45}
 .row{display:flex;align-items:center;gap:10px;text-align:left}
 .row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row button{width:auto;padding:10px 14px;font-size:15px}
@@ -414,16 +414,16 @@ body{background:#050609;color:#d9dde6}
 .card{background:linear-gradient(160deg,#12151d,#090a0f);border-color:#262a35;box-shadow:0 6px 16px #000a}
 .gold{color:#c9a65c}
 .scene{max-height:50vh;margin:0 auto}
-button{background:linear-gradient(180deg,#8e1d27,#4d0b12);color:#fff;border:1px solid #b3333d;box-shadow:0 8px 18px #000a}
+:is(:is(.profile,.page,nav,#sheet,#langMenu,#splash) button,button#fab){background:linear-gradient(180deg,#8e1d27,#4d0b12);color:#fff;border:1px solid #b3333d;box-shadow:0 8px 18px #000a}
 nav{background:#07080c;border-top:1px solid #262a35}
 nav button{background:none;border:0;box-shadow:none;color:#6f7585}
 nav button.on{background:#14161f;color:#fff}
 h3{color:#d9dde6;letter-spacing:1px}
 /* الأزرار */
-html[lang=ar] button,html[lang=ar] h3{letter-spacing:0!important;text-transform:none}
-html[lang=ar] :is(p,h3,small,span,div,button,b){unicode-bidi:plaintext}
-button{position:relative;overflow:hidden;cursor:pointer;letter-spacing:.5px;-webkit-tap-highlight-color:transparent;transition:transform .12s,filter .12s}
-button:active:not(:disabled){transform:scale(.96);filter:brightness(1.35)}
+html[lang=ar] :is(:is(.profile,.page,nav,#sheet,#langMenu,#splash) button,button#fab),html[lang=ar] h3{letter-spacing:0!important;text-transform:none}
+html[lang=ar] :is(.profile,.page,nav,#sheet,#langMenu,#splash) :is(p,h3,small,span,div,button,b){unicode-bidi:plaintext}
+:is(:is(.profile,.page,nav,#sheet,#langMenu,#splash) button,button#fab){position:relative;overflow:hidden;cursor:pointer;letter-spacing:.5px;-webkit-tap-highlight-color:transparent;transition:transform .12s,filter .12s}
+:is(:is(.profile,.page,nav,#sheet,#langMenu,#splash) button,button#fab):active:not(:disabled){transform:scale(.96);filter:brightness(1.35)}
 #btn,#share{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;text-transform:uppercase;border-radius:8px;
   background:linear-gradient(180deg,#a3222e,#5c0d15 55%,#350509);border:1px solid #d0414c;
   box-shadow:inset 0 1px 0 #ffffff40,inset 0 -3px 8px #0009,0 0 22px #b3262f55}
@@ -492,8 +492,8 @@ nav{position:static;flex:none;margin:0 -12px;padding:8px 8px calc(8px + env(safe
 #splash.ready #enter{visibility:visible}
 #splash.ready #loader{visibility:hidden}
 /* خط عصري */
-body,button,input{font-family:Alexandria,Montserrat,sans-serif;font-weight:400}
-html[lang=ru] body,html[lang=ru] button{font-family:Montserrat,sans-serif}
+body,:is(:is(.profile,.page,nav,#sheet,#langMenu,#splash) button,button#fab),input{font-family:Alexandria,Montserrat,sans-serif;font-weight:400}
+html[lang=ru] body,html[lang=ru] :is(:is(.profile,.page,nav,#sheet,#langMenu,#splash) button,button#fab){font-family:Montserrat,sans-serif}
 /* المحفظة */
 #wallet{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;padding:8px;margin:0 0 8px;font-size:14px;border-radius:8px;
   background:#0b0f18;border:1px solid #2d5078;box-shadow:0 0 14px #2d507844;color:#cfe0ff}
@@ -661,7 +661,7 @@ html[lang=ar] #splash p{letter-spacing:0}
 /* الحركة */
 .page.on{animation:enter .28s ease-out}
 @keyframes enter{from{opacity:0;transform:translateY(8px)}}
-button:not(:disabled):active{transform:scale(.97)}
+:is(:is(.profile,.page,nav,#sheet,#langMenu,#splash) button,button#fab):not(:disabled):active{transform:scale(.97)}
 .coin{position:fixed;z-index:9;width:16px;height:16px;margin:-8px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 35% 30%,#fff0c2,#d9b45a 50%,#7a5b1c);box-shadow:0 0 10px #d9b45a99}
 .gain{position:fixed;z-index:9;left:0;right:0;top:55%;text-align:center;font-size:34px;color:#e8c878;text-shadow:0 0 18px #d9b45a88;pointer-events:none;animation:lift 1.3s ease-out forwards}
 @keyframes lift{0%{opacity:0;transform:translateY(20px)}20%{opacity:1}100%{opacity:0;transform:translateY(-60px)}}
@@ -850,7 +850,7 @@ body[data-page=home] #fab{bottom:calc(190px + env(safe-area-inset-bottom))}
 
 /* Compact responsive mobile typography */
 body{font-size:13px;line-height:1.45}
-button{font-size:13px;letter-spacing:0}
+:is(:is(.profile,.page,nav,#sheet,#langMenu,#splash) button,button#fab){font-size:13px;letter-spacing:0}
 h3{font-size:17px;margin:12px 0 7px}
 .card{padding:10px;margin:6px 0;border-radius:12px}
 .profile{padding:8px 0 4px;margin:0 0 4px}
