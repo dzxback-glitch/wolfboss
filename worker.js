@@ -46,8 +46,13 @@ async function getUser(initData, token) {
   const text = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
   const secret = await hmac(enc.encode("WebAppData"), token);
   if (hex(await hmac(secret, text)) !== hash) return null;
-  if (Date.now() / 1000 - Number(p.get("auth_date")) > 86400) return null;
-  return JSON.parse(p.get("user"));
+  const date = Number(p.get("auth_date"));
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(date) || date <= 0 || date > now + 60 || now - date > 86400) return null;
+  try {
+    const user = JSON.parse(p.get("user"));
+    return user && Number.isSafeInteger(user.id) && user.id > 0 ? user : null;
+  } catch { return null; }
 }
 
 const tg = (env, method, body) =>
@@ -59,13 +64,13 @@ const tg = (env, method, body) =>
 
 // صاحبك يتحسب غير كي يكمل أول حفر (باش نقصو الغش)
 async function payReferrer(env, id) {
-  const first = await env.DB.prepare(
-    "UPDATE users SET ref_paid = 1 WHERE id = ? AND ref_paid = 0 AND referrer IS NOT NULL"
-  ).bind(id).run();
-  if (!first.meta.changes) return;
-  await env.DB.prepare(
-    "UPDATE users SET points = points + ?, friends = friends + 1 WHERE id = (SELECT referrer FROM users WHERE id = ?) AND friends < ? AND banned = 0"
-  ).bind(REF_REWARD, id, REF_MAX).run();
+  // D1 batch is transactional; mark only after an eligible payout.
+  await env.DB.batch([
+    env.DB.prepare(
+      "UPDATE users SET points = points + ?, friends = friends + 1 WHERE id = (SELECT referrer FROM users WHERE id = ? AND ref_paid = 0 AND cycles > 0) AND friends < ? AND banned = 0"
+    ).bind(REF_REWARD, id, REF_MAX),
+    env.DB.prepare("UPDATE users SET ref_paid = 1 WHERE id = ? AND ref_paid = 0 AND changes() = 1").bind(id),
+  ]);
 }
 
 const BANNER = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/banner.png?v=3";
@@ -188,6 +193,8 @@ export default {
 
     // افتح هاد الرابط مرة وحدة: ينشئ الجدول ويربط البوت
     if (url.pathname === "/setup") {
+      if (req.method !== "POST" || !env.SETUP_SECRET || req.headers.get("Authorization") !== "Bearer " + env.SETUP_SECRET)
+        return new Response("forbidden", { status: 403 });
       await migrate(env);
       // بعد أول إعداد، ما يقدر حتى واحد يحول البوت لرابط آخر
       const saved = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'origin'").first())?.value;
@@ -218,8 +225,12 @@ export default {
     }
 
     if (url.pathname === "/api" && req.method === "POST") {
-      const { initData, action } = await req.json();
-      const user = await getUser(initData || "", env.BOT_TOKEN);
+      let body;
+      try { body = await req.json(); } catch { return new Response("invalid request", { status: 400 }); }
+      if (!body || typeof body.initData !== "string" || body.initData.length > 16384 || typeof body.action !== "string")
+        return new Response("invalid request", { status: 400 });
+      const { initData, action } = body;
+      const user = await getUser(initData, env.BOT_TOKEN);
       if (!user) return new Response("unauthorized", { status: 401 });
       const now = Math.floor(Date.now() / 1000);
       await rollSeason(env, now);
@@ -232,7 +243,8 @@ export default {
 
       let notice = "", levelUp = null, spin = null;
       // رقم الوحدة الإعلانية يحطو الأدمن بالأمر /ads
-      const adBlock = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'ads'").first())?.value || "";
+      // Fail closed until provider-side reward verification is implemented.
+      const adBlock = "";
       if (action === "mine") {
         // نحسبو المكافأة إذا كمل الوقت (مرة وحدة برك)
         const claim = await env.DB.prepare(
@@ -259,14 +271,6 @@ export default {
         const r = await env.DB.prepare("UPDATE users SET points = points + ?, spun = ? WHERE id = ? AND spun < ?")
           .bind(WHEEL[index], today(), user.id, today()).run();
         if (r.meta.changes) spin = { index, prize: WHEEL[index] };
-      } else if (action === "adStart" && adBlock) {
-        await env.DB.prepare("UPDATE users SET ad_at = ? WHERE id = ?").bind(now, user.id).run();
-      } else if (action === "adDone" && adBlock) {
-        // لازم تكون بداية مسجلة، ومرة وحدة لكل إعلان، وما تفوتش الحد اليومي
-        await env.DB.prepare(
-          `UPDATE users SET points = points + ?1, ad_count = (CASE WHEN ad_day = ?2 THEN ad_count + 1 ELSE 1 END), ad_day = ?2, ad_at = 0
-           WHERE id = ?3 AND ad_at > 0 AND ad_at <= ?4 AND ad_at >= ?5 AND (ad_day < ?2 OR ad_count < ?6)`
-        ).bind(AD_REWARD, today(), user.id, now - AD_MIN, now - AD_MAX, AD_LIMIT).run();
       } else if (action === "group") {
         // البوت لازم يكون أدمين في القروب باش يتأكد
         const res = await (await tg(env, "getChatMember", { chat_id: "@" + GROUP, user_id: user.id })).json();
