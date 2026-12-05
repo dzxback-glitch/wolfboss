@@ -317,6 +317,7 @@ export default {
       const wheel = { ready: row.spun < today(), prizes: WHEEL };
       const ads = {
         block: adBlock, reward: AD_REWARD, limit: AD_LIMIT,
+        debug: !!env.ADMIN_ID && String(user.id) === String(env.ADMIN_ID).trim(),
         left: AD_LIMIT - (row.ad_day === today() ? row.ad_count : 0),
       };
       const tasks = [
@@ -1456,20 +1457,32 @@ async function watchAd() {
   if (adBusy || !data || !data.ads.block || data.ads.left <= 0) return;
   adBusy = true;
   drawAds();
+  let stage = "SDK load";
   try {
     await loadAds();
+    stage = "Start API";
     await call("adStart");
     if (failed) throw new Error("Ad start failed");
     if (ac) ac.suspend();
+    stage = "Monetag show";
     await window.show_12429777();
+    stage = "Reward API";
+    const before = data.ads.left;
     await call("adDone");
     if (failed) throw new Error("Ad reward failed");
+    if (data.ads.left >= before) throw new Error("Reward not credited (server eligibility or timing)");
   } catch (e) {
     toast(T().adFail);
+    if (data && data.ads && data.ads.debug) {
+      const raw = typeof e === "string" ? e : e && (e.message || e.code || e.name);
+      const detail = String(raw || "No error details returned").replace(/https?:\\/\\/[^\\s]+/g, "[URL]").slice(0, 220);
+      window.alert("Monetag diagnostic: " + stage + "\\n" + detail);
+    }
+  } finally {
+    if (ac && !muted) ac.resume();
+    adBusy = false;
+    drawAds();
   }
-  if (ac && !muted) ac.resume();
-  adBusy = false;
-  drawAds();
 }
 $("adBtn").onclick = watchAd;
 
