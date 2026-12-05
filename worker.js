@@ -754,7 +754,7 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 }
 @media (prefers-reduced-motion:reduce){#home.ripe #btn{animation:none}}
 /* التبديل */
-#swap .head{align-items:center;margin-bottom:12px}
+#profile .head{align-items:center;margin-bottom:12px}
 .soon{flex:none;padding:3px 10px;border-radius:20px;font-size:11px;color:#e8c878;border:1px solid #d9b45a66}
 .box{text-align:left;padding:12px 16px 14px;border-radius:16px;background:var(--rim) top/100% 1px no-repeat,var(--panel)}
 .amount{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
@@ -765,7 +765,7 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 .token .gram{padding:0;background:transparent;color:inherit;border-radius:0}.token .gram svg{display:block;width:28px;height:28px}
 .arrow{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:38px;height:38px;margin:-12px auto;border-radius:50%;background:#000;border:1px solid #ffffff1f}
 .arrow svg{width:18px;height:18px;fill:none;stroke:var(--ivory);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#swap .cta{width:100%;margin-top:14px;min-height:52px;text-transform:uppercase;letter-spacing:2px}
+#profile .cta{width:100%;margin-top:14px;min-height:52px;text-transform:uppercase;letter-spacing:2px}
 .note{margin:12px 4px;font-size:11px;color:#7c828f}
 /* شريط الحفر: 8 خانات، خانة لكل ساعة */
 .chips{justify-content:flex-start}
@@ -811,7 +811,7 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 #balanceError[hidden]{display:none}
 .purseActions{display:flex;gap:8px;margin-top:8px}
 .purseActions button{flex:1;min-height:38px;padding:8px;font-size:12px;border-radius:12px;background:#ffffff0d;border:0;box-shadow:none;color:var(--ivory)}
-#swap h3{margin-top:4px}
+#profile h3{margin-top:4px}
 /* سعر GRAM */
 .price{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;margin:0 0 10px}
 .price .grow{flex:1;min-width:0}
@@ -871,7 +871,7 @@ body[data-page=home] .score small{letter-spacing:2px;text-indent:0}
 nav button,nav button.on{padding:7px 0 6px;font-size:10px;min-height:44px}
 nav svg{width:20px;height:20px}
 .head b{font-size:14px}
-.cta,#swap .cta{min-height:44px;font-size:12px;letter-spacing:.5px}
+.cta,#profile .cta{min-height:44px;font-size:12px;letter-spacing:.5px}
 .big{font-size:22px}.bonus{font-size:32px}
 #timer{font-size:20px;letter-spacing:1px}
 .amount bdi,.gramLine bdi{font-size:25px}
@@ -937,6 +937,27 @@ body[data-page=home] .profile>.bar{width:76%;margin:7px auto 3px}
 @keyframes wheelGlow{50%{box-shadow:0 0 0 5px #f7dc93,0 0 35px #d9b45a99}}
 .wheelWinLabel{text-align:center;color:#f7dc93;font-weight:700;min-height:20px;margin:5px 0;font-size:16px}
 @media(prefers-reduced-motion:reduce){#wheel{transition:none}.wheelBox.wheelWon{animation:none}}
+/* Game hub and profile */
+nav button[data-page=game],nav button[data-page=game].on{flex:1.25;align-self:center;min-height:50px;margin:3px 3px;padding:5px 2px;border-radius:13px;background:linear-gradient(145deg,#ffe5a0,#c69a48);color:#171109;box-shadow:0 2px 12px #d9b45a33;font-weight:800}
+nav button[data-page=game] svg,nav button[data-page=game].on svg{color:#171109;width:24px;height:24px}
+nav button[data-page=game].on::before{display:none}
+nav button[data-page=game].on{outline:1px solid #fff0bc}
+nav button[data-page=game] span{display:block;font-size:9px;white-space:nowrap}
+.profileEntry{cursor:pointer}
+.profileEntry:focus-visible{outline:2px solid #d9b45a}
+.profileEntry::after{content:"";position:absolute;bottom:0;right:0;width:9px;height:9px;background:#d9b45a;border:2px solid #08090c;border-radius:50%}
+.gameHero{padding:22px 12px;text-align:center;background:radial-gradient(ellipse at top,#48371c,#111216 72%);border:1px solid #d9b45a55}
+.gameHero svg{width:54px;height:54px;fill:none;stroke:#e8ce91;stroke-width:1.5}
+.gameHero h3{font-size:23px;color:#f4d58a;letter-spacing:2px}
+.gameHero p{color:#b6b1a7}
+.gamePlaceholder{display:flex;align-items:center;gap:12px;padding:16px;border:1px dashed #d9b45a44}
+.gamePlaceholder svg{width:28px;height:28px;fill:none;stroke:#d9b45a;stroke-width:1.6;flex:none}
+.gamePlaceholder .grow{min-width:0}
+.profileIntro{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.profileIntro h3{margin:0}
+.profileIntro button{width:auto;min-height:44px;padding:8px 12px}
+.withdrawCard{margin-top:16px;border:1px solid #d9b45a44}
+.withdrawCard p{color:#aab1bf}
 </style>
 </head>
 <body data-page="home">
@@ -966,7 +987,7 @@ body[data-page=home] .profile>.bar{width:76%;margin:7px auto 3px}
 </div>
 <header class="card profile">
   <div class="who">
-    <div class="avatar"><span id="initial">🐺</span><img id="photo" alt="" referrerpolicy="no-referrer" hidden></div>
+    <div class="avatar profileEntry" id="profileEntry" role="button" tabindex="0" aria-label="Profile"><span id="initial">🐺</span><img id="photo" alt="" referrerpolicy="no-referrer" hidden></div>
     <div class="info"><div id="name">...</div><span class="badge" id="level"></span></div>
     <div class="score"><div class="gold"><span id="points">0</span><span class="wb-unit">WB</span></div><small data-t="balance"></small></div>
     <button class="tool" id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="cross" d="M16 9l5 6M21 9l-5 6"/></svg></button>
@@ -1022,7 +1043,12 @@ body[data-page=home] .profile>.bar{width:76%;margin:7px auto 3px}
   <div id="taskList"></div>
 </section>
 
-<section class="page" id="swap">
+<section class="page" id="game">
+  <div class="card gameHero"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 13h22c5 0 8 4 9 10l2 9c1 6-4 9-8 5l-7-7H17l-7 7c-4 4-9 1-8-5l2-9c1-6 4-10 9-10zM11 23h10M16 18v10M32 20h2M37 25h2"/></svg><h3 data-t="game"></h3><p data-t="gameIntro"></p></div>
+  <div class="card gamePlaceholder"><svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4M12 14v3"/></svg><div class="grow"><b data-t="gameComing"></b><p data-t="gameNote"></p></div><span class="soon" data-t="soon"></span></div>
+</section>
+<section class="page" id="profile">
+  <div class="card profileIntro"><h3 data-t="profileTitle"></h3><button id="profileBack" data-t="backHome"></button></div>
   <h3 data-t="swap"></h3>
   <div class="card price">
     <span class="coinG"><svg viewBox="0 0 64 64" role="img" aria-label="GRAM"><path fill="#30A1F5" d="M32 3 59 22 48 59H16L5 22Z"/><path fill="#fff" d="M32 14 37.2 26.8 50 32 37.2 37.2 32 50 26.8 37.2 14 32 26.8 26.8Z"/></svg></span>
@@ -1055,6 +1081,7 @@ body[data-page=home] .profile>.bar{width:76%;margin:7px auto 3px}
   </div>
   <button class="cta" disabled data-t="soon"></button>
   <p class="note" data-t="swapNote"></p>
+  <div class="card withdrawCard"><div class="head"><b data-t="withdrawTitle"></b><span class="soon" data-t="soon"></span></div><p data-t="withdrawNote"></p><button class="cta" disabled data-t="soon"></button></div>
 </section>
 
 <section class="page" id="friends">
@@ -1096,7 +1123,7 @@ body[data-page=home] .profile>.bar{width:76%;margin:7px auto 3px}
 <nav>
   <button data-page="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span data-t="home"></span></button>
   <button data-page="tasks"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M8 13l3 3 5-6"/></svg><span data-t="tasks"></span></button>
-  <button data-page="swap"><svg viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/></svg><span data-t="swap"></span></button>
+  <button data-page="game"><svg viewBox="0 0 24 24"><path d="M7 6h10c3 0 4 2 5 6l1 4c0 3-2 4-4 2l-4-4H9l-4 4c-2 2-4 1-4-2l1-4c1-4 2-6 5-6zM5 10h6M8 7v6M16 9h1M19 12h1"/></svg><span data-t="game"></span></button>
   <button data-page="friends"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21q1-7 7-7t7 7M17 4q4 3 0 7M19 14q3 2 3 7"/></svg><span data-t="friends"></span></button>
   <button data-page="top"><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 01-10 0zM7 6H3q0 5 4 5M17 6h4q0 5-4 5M12 15v5M8 21h8"/></svg><span data-t="top"></span></button>
 </nav>
@@ -1163,12 +1190,16 @@ const TEXT = {
 const load = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let lang = ["ar", "ru"].includes(load("lang3")) ? load("lang3") : "en";
+Object.assign(TEXT.en,{game:"THE GAME",gameIntro:"A new chapter for the pack",gameComing:"Games in development",gameNote:"New games will appear here when ready.",profileTitle:"Profile",backHome:"Home",withdrawTitle:"Withdraw",withdrawNote:"Withdrawals are not available yet."});
+Object.assign(TEXT.ar,{game:"THE GAME",gameIntro:"فصل جديد للقطيع",gameComing:"ألعاب قيد التطوير",gameNote:"ستظهر الألعاب الجديدة هنا عند جاهزيتها.",profileTitle:"الملف الشخصي",backHome:"الرئيسية",withdrawTitle:"السحب",withdrawNote:"السحب غير متاح حاليا."});
+Object.assign(TEXT.ru,{game:"THE GAME",gameIntro:"Новая глава для стаи",gameComing:"Игры в разработке",gameNote:"Новые игры появятся здесь, когда будут готовы.",profileTitle:"Профиль",backHome:"Главная",withdrawTitle:"Вывод",withdrawNote:"Вывод пока недоступен."});
 const T = () => TEXT[lang];
 
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = T()[e.dataset.t]; });
   $("lang").textContent = lang.toUpperCase();
+  $("profileEntry").setAttribute("aria-label", T().profileTitle);
   document.querySelectorAll("#langMenu button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
   drawWallet();
   $("level").textContent = T().level + "1";
@@ -1781,16 +1812,19 @@ function draw() {
   if (!failed) $("status").textContent = !mining ? T().ready : left > 0 ? T().digging : T().finished;
 }
 
-document.querySelectorAll("nav button").forEach((b) => {
-  b.onclick = () => {
-    document.querySelectorAll(".page, nav button").forEach((e) => e.classList.remove("on"));
-    b.classList.add("on");
-    $(b.dataset.page).classList.add("on");
-    document.body.dataset.page = b.dataset.page;
-    if (b.dataset.page === "swap") { loadPrice(); loadBalance(); }
-    call(b.dataset.page === "top" ? "top" : undefined);
-  };
-});
+function openPage(page) {
+  document.querySelectorAll(".page, nav button").forEach((e) => e.classList.remove("on"));
+  const tab = document.querySelector('nav button[data-page="' + page + '"]');
+  if (tab) tab.classList.add("on");
+  $(page).classList.add("on");
+  document.body.dataset.page = page;
+  if (page === "profile") { loadPrice(); loadBalance(); }
+  call(page === "top" ? "top" : undefined);
+}
+document.querySelectorAll("nav button").forEach((b) => { b.onclick = () => openPage(b.dataset.page); });
+$("profileEntry").onclick = () => openPage("profile");
+$("profileEntry").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPage("profile"); } };
+$("profileBack").onclick = () => openPage("home");
 async function copyLink() {
   if (!link) return;
   let ok = true;
