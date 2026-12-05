@@ -1,3 +1,4 @@
+import { resetGoldTest } from "./gold-rush.js";
 // إشعارات الحفر + لوحة الأدمن
 // ADMIN_ID: الـID تاعك في تلقرام (يتحط Secret في Cloudflare)
 
@@ -12,6 +13,8 @@ const delSetting = (env, key) => env.DB.prepare("DELETE FROM settings WHERE key 
 
 const HELP = `🛠 Wolf Boss Admin
 
+/goldreset اختبار Gold Rush بدون مكافآت
+/goldnormal العودة للعب العادي
 /stats الإحصائيات
 /find ID معلومات لاعب
 /inviters أكثر اللاعبين دعوة
@@ -33,11 +36,12 @@ export async function handleAdmin(env, tg, msg) {
     await reply(`ID: ${msg.from.id}`);
     return true;
   }
-  const commands = ["/admin", "/stats", "/find", "/inviters", "/ban", "/unban", "/broadcast", "/send", "/cancel", "/reset", "/ads"];
+  const commands = ["/admin", "/stats", "/find", "/inviters", "/ban", "/unban", "/broadcast", "/send", "/cancel", "/reset", "/ads", "/goldreset", "/goldnormal"];
   if (!commands.includes(cmd)) return false;
   // غير الأدمن: ما نردو بوالو
   if (!env.ADMIN_ID || String(msg.from.id) !== String(env.ADMIN_ID).trim()) return true;
 
+  if(cmd==="/goldreset"||cmd==="/goldnormal"){await resetGoldTest(env,msg.from.id,cmd==="/goldreset");await reply(cmd==="/goldreset"?"Gold Rush: TEST MODE — no WB rewards.":"Gold Rush: normal mode restored.");return true;}
   const id = Number(text.split(/\s+/)[1]);
   const now = Math.floor(Date.now() / 1000);
 
