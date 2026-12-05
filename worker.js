@@ -966,6 +966,11 @@ nav button[data-page=game] span{display:block;font-size:9px;white-space:nowrap}
 .profileTop{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.profileTop h3{margin:0}.profileTop button{width:auto;min-height:34px;padding:5px 12px;background:#ffffff0c;border:1px solid #ffffff19;box-shadow:none;color:#d9b45a}
 .profileHero{border:1px solid #8c703e;border-radius:20px;padding:15px;background:radial-gradient(ellipse at top right,#42351e,#15171d 65%);box-shadow:0 8px 24px #0005}.profileIdentity{display:flex;align-items:center;gap:11px}.profilePortrait{position:relative;width:54px;height:54px;flex:none;border:2px solid #d9b45a;border-radius:50%;background:#111216;display:grid;place-items:center;font-size:24px;overflow:hidden}.profilePortrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.profileIdentityText{min-width:0;display:flex;flex-direction:column;gap:4px}.profileIdentityText b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}.profileIdentityText small{color:#e8ce91}.profileBalance{display:flex;flex-direction:column;margin:15px 0 10px;gap:3px}.profileBalance small{color:#b6b1a7}.profileBalance strong{font-size:32px;color:#f4d58a;line-height:1.1}.profileBalance strong span{font-size:13px}.profileTrack{height:5px;border-radius:5px;background:#ffffff16;overflow:hidden;margin-bottom:6px}.profileTrack i{display:block;height:100%;background:linear-gradient(90deg,#a77b32,#ffe7a4);transition:width .4s}#profileProgressText{font-size:10px;color:#b6b1a7}
 .profileTabs{display:flex;gap:5px;background:#111216;border:1px solid #ffffff12;border-radius:13px;padding:4px;margin:12px 0}.profileTabs button{flex:1;min-width:0;min-height:40px;padding:5px 2px;font-size:11px;background:none;color:#aab1bf;border:0;box-shadow:none;border-radius:9px;overflow-wrap:anywhere}.profileTabs button.selected{background:linear-gradient(135deg,#f7dc93,#c29a4b);color:#181109;font-weight:700}#profile [hidden]{display:none!important}#profile .withdrawCard{margin-top:0;padding:16px}#profile .price,#profile .purse{border:1px solid #ffffff15}
+#headerGram{display:none}
+body[data-page=home] #headerGram{display:flex;grid-column:3;grid-row:1;align-items:center;justify-content:center;gap:3px;min-width:0;max-width:112px;height:32px;padding:0 6px;border:1px solid #8c7546;border-radius:8px;background:#141414;color:#e5c478;font-size:10px;white-space:nowrap}
+#headerGramValue{overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:700}
+#headerGram svg{width:12px;height:12px;flex:none}
+body[data-page=home] #lang{grid-column:5;grid-row:1}
 </style>
 </head>
 <body data-page="home">
@@ -998,6 +1003,7 @@ nav button[data-page=game] span{display:block;font-size:9px;white-space:nowrap}
     <div class="avatar profileEntry" id="profileEntry" role="button" tabindex="0" aria-label="Profile"><span id="initial">🐺</span><img id="photo" alt="" referrerpolicy="no-referrer" hidden></div>
     <div class="info"><div id="name">...</div><span class="badge" id="level"></span></div>
     <div class="score"><div class="gold"><span id="points">0</span><span class="wb-unit">WB</span></div><small data-t="balance"></small></div>
+    <button id="headerGram" aria-label="Wallet balance"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#30A1F5" d="M32 3 59 22 48 59H16L5 22Z"/><path fill="#fff" d="M32 14 37.2 26.8 50 32 37.2 37.2 32 50 26.8 37.2 14 32 26.8 26.8Z"/></svg><bdi id="headerGramValue">—</bdi><span>GRAM</span></button>
     <button class="tool" id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="cross" d="M16 9l5 6M21 9l-5 6"/></svg></button>
     <button class="tool" id="lang" aria-label="Language">EN</button>
   </div>
@@ -1301,6 +1307,8 @@ function drawPurse() {
   $("purseAddress").textContent = address ? address.slice(0, 6) + "..." + address.slice(-4) : "";
   $("swapConnect").textContent = T().connect;
   $("gramBalance").textContent = gram === null ? "..." : gram === false ? "—" : gram;
+  $("headerGramValue").textContent = !address ? "—" : gram === null ? "..." : gram === false ? "—" : gram;
+  $("headerGram").title = T().gramBalance + ": " + $("headerGramValue").textContent;
   $("balanceError").hidden = gram !== false;
   drawPrice();
 }
@@ -1839,6 +1847,8 @@ document.querySelectorAll("nav button").forEach((b) => { b.onclick = () => openP
 $("profileEntry").onclick = () => openPage("profile");
 $("profileEntry").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPage("profile"); } };
 $("profileBack").onclick = () => openPage("home");
+$("headerGram").onclick = () => { openPage("profile"); document.querySelector('[data-profile-tab="wallet"]').click(); };
+setInterval(() => { if (raw && !document.hidden) loadBalance(); }, 60000);
 document.querySelectorAll("[data-profile-tab]").forEach(b => { b.onclick = () => { const key = b.dataset.profileTab; document.querySelectorAll("[data-profile-tab]").forEach(t => t.classList.toggle("selected", t === b)); ["wallet","swap","withdraw"].forEach(k => { $("profile" + k[0].toUpperCase() + k.slice(1) + "Panel").hidden = k !== key; }); if (key === "wallet") { loadPrice(); loadBalance(); } }; });
 async function copyLink() {
   if (!link) return;
