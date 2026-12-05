@@ -740,6 +740,38 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 #home.ripe #digPct{color:#f7dc93}
 @media (max-height:600px){.cycle{height:10px;margin-bottom:8px}}
 @media (prefers-reduced-motion:reduce){#home.working .cycle i::before{animation:none}}
+/* الأصحاب */
+.hero{text-align:center;padding:14px;background:var(--rim) top/100% 1px no-repeat,radial-gradient(circle at 50% 0,#d9b45a1f,transparent 70%),var(--panel)}
+.hero span,.hero small{display:block}
+.bonus{font-size:40px;line-height:1.1;font-weight:700;color:#f7dc93;margin-bottom:4px}
+.steps{list-style:none;margin:10px 0;padding:0;text-align:left}
+.steps li{position:relative;display:flex;align-items:center;gap:12px;padding:7px 4px;font-size:13px}
+.steps i{position:relative;z-index:1;flex:none;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-style:normal;font-weight:700;font-size:12px;background:#000;border:1px solid #8fb0d866;color:var(--blue)}
+.steps li:last-child i{border-color:#d9b45a88;color:#f7dc93}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:16.5px;top:33px;bottom:-7px;width:1px;background:#ffffff1f}
+.linkRow{display:flex;gap:8px;margin:10px 0}
+.linkRow #link{flex:1;min-width:0;margin:0;display:flex;align-items:center;padding:0 12px;white-space:nowrap;overflow:hidden;border-radius:14px;background:var(--panel);border:1px dashed #ffffff2e;color:#aab1bf;font-size:12px;-webkit-mask:linear-gradient(90deg,#000 85%,transparent);mask:linear-gradient(90deg,#000 85%,transparent)}
+#copy{flex:none;width:auto;min-height:46px;display:flex;align-items:center;gap:6px;padding:0 14px;border-radius:14px;background:var(--panel);border:1px solid #8fb0d866;box-shadow:none;color:var(--blue);font-size:12px;font-weight:600}
+#copy svg,.taskIcon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* المهام */
+#taskList .row{padding:10px;gap:10px}
+.taskIcon{flex:none;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:#8fb0d814;color:var(--blue)}
+#taskList .grow{white-space:normal;font-size:13px;line-height:1.35}
+#taskList .grow small{display:block;color:#d9b45a}
+.mini{height:3px;margin-top:5px;border-radius:3px;background:#ffffff14;overflow:hidden}
+.mini i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--red))}
+#taskList .row button{min-width:62px;padding:8px 12px}
+/* المحفظة في التبديل */
+.purse{text-align:left;padding:12px 14px;margin:0 0 16px}
+.purse .head{margin-bottom:6px}
+.purse .cta{width:100%}
+.gramLine{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0}
+.gramLine bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
+#balanceError{display:block;color:#d9646d}
+#balanceError[hidden]{display:none}
+.purseActions{display:flex;gap:8px;margin-top:8px}
+.purseActions button{flex:1;min-height:38px;padding:8px;font-size:12px;border-radius:12px;background:#ffffff0d;border:0;box-shadow:none;color:var(--ivory)}
+#swap h3{margin-top:4px}
 </style>
 </head>
 <body data-page="home">
@@ -831,6 +863,19 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 
 <section class="page" id="swap">
   <h3 data-t="swap"></h3>
+  <div class="card purse">
+    <div class="head"><b data-t="purse"></b><small id="purseAddress"></small></div>
+    <div id="purseOff">
+      <small data-t="purseHint"></small>
+      <button id="swapConnect" class="cta"></button>
+    </div>
+    <div id="purseOn" hidden>
+      <small data-t="gramBalance"></small>
+      <div class="gramLine"><bdi id="gramBalance">...</bdi><span class="token"><i class="gram">G</i>GRAM</span></div>
+      <small id="balanceError" data-t="balanceFail" hidden></small>
+      <div class="purseActions"><button id="refresh" data-t="refresh"></button><button id="unlink" data-t="unlink"></button></div>
+    </div>
+  </div>
   <div class="head"><b data-t="swapTitle"></b><span class="soon" data-t="soon"></span></div>
   <div class="box">
     <small data-t="from"></small>
@@ -847,12 +892,24 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 
 <section class="page" id="friends">
   <h3 data-t="inviteTitle"></h3>
-  <div class="card"><span data-t="inviteText"></span><br><small data-t="inviteCap"></small></div>
+  <div class="card hero">
+    <div class="bonus">+${REF_REWARD}</div>
+    <span data-t="inviteText"></span>
+    <small data-t="inviteCap"></small>
+  </div>
+  <ol class="steps">
+    <li><i>1</i><span data-t="step1"></span></li>
+    <li><i>2</i><span data-t="step2"></span></li>
+    <li><i>3</i><span data-t="step3"></span></li>
+  </ol>
   <div class="duo">
     <div class="card"><small data-t="allRefs"></small><div class="big" id="allCount">0</div></div>
     <div class="card"><small data-t="goodRefs"></small><div class="big gold" id="count">0</div></div>
   </div>
-  <div class="card" id="link">...</div>
+  <div class="linkRow">
+    <div id="link">...</div>
+    <button id="copy"><svg viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg><span data-t="copy"></span></button>
+  </div>
   <button id="share" data-t="share"></button>
 </section>
 
@@ -889,11 +946,17 @@ function buzz(kind) {
   } catch (e) {}
 }
 const $ = (id) => document.getElementById(id);
+const ICONS = {
+  group: "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21q1-7 7-7t7 7M17 4q4 3 0 7M19 14q3 2 3 7",
+  mine5: "M14 4q5 0 7 6M14 4Q8 4 5 9M14 4l-1 4L4 20",
+  friends3: "M10 11a4 4 0 100-8 4 4 0 000 8zM3 21q1-7 7-7 3 0 5 2M18 14v6M15 17h6",
+};
 let end = 0, mining = false, busy = false, link = "", data = null, failed = false;
 
 const TEXT = {
   en: {
     welcome: "Welcome to the pack", f1: "Dig & earn points", f2: "Daily rewards", f3: "Lucky wheel", checkin: "Daily check-in", streak: "Streak: ", day: "Day ", checkBtn: "Check in", checkDone: "Come back tomorrow", wheelTitle: "Lucky wheel", wheelNote: "1 free spin a day", spinBtn: "Spin", won: "You won ", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
+    copy: "Copy", copied: "Link copied", copyFailed: "Could not copy the link", step1: "Send your link to a friend", step2: "Your friend finishes a first dig", step3: "You get ${REF_REWARD} points", purse: "Your wallet", purseHint: "Connect Tonkeeper to see your GRAM balance. View only: nothing is signed or sent.", gramBalance: "Wallet balance", refresh: "Refresh", unlink: "Disconnect", balanceFail: "Could not load the balance. Try Refresh.",
     swap: "Swap", swapTitle: "Swap WB to GRAM", soon: "Coming soon", from: "From", to: "To", swapNote: "Swap is not available yet. No rate or date has been set. WB are in-game points with no cash value.",
     tasksTitle: "MISSIONS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
     inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
@@ -905,6 +968,7 @@ const TEXT = {
   },
   ar: {
     welcome: "مرحبا بك في القطيع", f1: "احفر واجمع النقاط", f2: "مكافآت يومية", f3: "عجلة الحظ", checkin: "تسجيل الدخول اليومي", streak: "أيام متتالية: ", day: "اليوم ", checkBtn: "سجل دخولك", checkDone: "عد غدا", wheelTitle: "عجلة الحظ", wheelNote: "لفة مجانية كل يوم", spinBtn: "أدر العجلة", won: "ربحت ", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
+    copy: "نسخ", copied: "تم نسخ الرابط", copyFailed: "تعذر نسخ الرابط", step1: "أرسل رابطك إلى صديق", step2: "صديقك يكمل أول حفر", step3: "تحصل على ${REF_REWARD} نقطة", purse: "محفظتك", purseHint: "اربط Tonkeeper لترى رصيدك من GRAM. للعرض فقط: لا توقيع ولا إرسال.", gramBalance: "رصيد المحفظة", refresh: "تحديث", unlink: "فصل", balanceFail: "تعذر تحميل الرصيد. اضغط تحديث.",
     swap: "التبديل", swapTitle: "تبديل WB إلى GRAM", soon: "قريبا", from: "من", to: "إلى", swapNote: "التبديل غير متاح حاليا، ولم يحدد أي سعر أو موعد. WB نقاط داخل اللعبة وليست لها قيمة مالية.",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
     inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
@@ -916,6 +980,7 @@ const TEXT = {
   },
   ru: {
     welcome: "Добро пожаловать в стаю", f1: "Копай и зарабатывай", f2: "Награды каждый день", f3: "Колесо удачи", checkin: "Ежедневный вход", streak: "Дней подряд: ", day: "День ", checkBtn: "Отметиться", checkDone: "Приходи завтра", wheelTitle: "Колесо удачи", wheelNote: "1 бесплатно в день", spinBtn: "Крутить", won: "Вы выиграли ", prize: "Бонус", levelUp: "НОВЫЙ УРОВЕНЬ! ", join: "Вступить", maxed: "Макс. уровень", notJoined: "Сначала вступите в группу", checkFailed: "Не удалось проверить. Попробуйте позже", connect: "Подключить Tonkeeper", disconnect: "Отключить кошелёк?", walletWait: "Кошелёк загружается, повторите", level: "Уровень ", balance: "ОЧКИ", next: "До уровня", home: "Главная", tasks: "Задания", friends: "Друзья", top: "Рейтинг",
+    copy: "Копировать", copied: "Ссылка скопирована", copyFailed: "Не удалось скопировать", step1: "Отправьте ссылку другу", step2: "Друг завершает первую добычу", step3: "Вы получаете ${REF_REWARD} очков", purse: "Ваш кошелёк", purseHint: "Подключите Tonkeeper, чтобы видеть баланс GRAM. Только просмотр: ничего не подписывается и не отправляется.", gramBalance: "Баланс кошелька", refresh: "Обновить", unlink: "Отключить", balanceFail: "Не удалось загрузить баланс. Нажмите «Обновить».",
     swap: "Обмен", swapTitle: "Обмен WB на GRAM", soon: "Скоро", from: "Отдаёте", to: "Получаете", swapNote: "Обмен пока недоступен. Курс и дата не определены. WB — игровые очки без денежной стоимости.",
     tasksTitle: "ЗАДАНИЯ", inviteTitle: "ПРИГЛАСИ ДРУЗЕЙ", topTitle: "ЛУЧШИЕ ИГРОКИ",
     inviteText: "За каждого нового друга, завершившего первую добычу, вы получите ${REF_REWARD} очков",
@@ -946,7 +1011,59 @@ function applyLang() {
 // ربط المحفظة: قراءة العنوان برك، بلا أي دفع
 let ton = null, address = "";
 
+// الرصيد يتقرا من الشبكة بالعنوان برك (قراءة، بلا أي توقيع ولا دفع)
+let raw = "", mainnet = true, gram = null, askedAt = 0;
+
+// من نانو إلى GRAM، بأربع أرقام بعد الفاصلة بلا تدوير للفوق
+function toGram(nano) {
+  const n = BigInt(nano), one = BigInt(1000000000);
+  const part = (n % one).toString().padStart(9, "0").slice(0, 4);
+  let end = part.length;
+  while (end && part[end - 1] === "0") end--;
+  return (n / one).toString() + (end ? "." + part.slice(0, end) : "");
+}
+
+async function fetchBalance(wallet) {
+  try {
+    const r = await (await fetch("https://toncenter.com/api/v2/getAddressBalance?address=" + encodeURIComponent(wallet))).json();
+    if (r.ok) return toGram(r.result);
+  } catch (e) {}
+  // مصدر ثاني إذا الأول مشغول
+  const r = await fetch("https://tonapi.io/v2/accounts/" + encodeURIComponent(wallet));
+  if (!r.ok) throw 0;
+  return toGram((await r.json()).balance);
+}
+
+async function loadBalance(force) {
+  if (!raw || (!force && Date.now() - askedAt < 15000)) return;
+  askedAt = Date.now();
+  const wallet = raw;
+  gram = null;
+  drawPurse();
+  let result;
+  try {
+    if (!mainnet) throw 0;
+    result = await fetchBalance(wallet);
+  } catch (e) {
+    result = false;
+    askedAt = 0;
+  }
+  if (wallet !== raw) return; // تبدلت المحفظة في الوسط
+  gram = result;
+  drawPurse();
+}
+
+function drawPurse() {
+  $("purseOff").hidden = !!address;
+  $("purseOn").hidden = !address;
+  $("purseAddress").textContent = address ? address.slice(0, 6) + "..." + address.slice(-4) : "";
+  $("swapConnect").textContent = T().connect;
+  $("gramBalance").textContent = gram === null ? "..." : gram === false ? "—" : gram;
+  $("balanceError").hidden = gram !== false;
+}
+
 function drawWallet() {
+  drawPurse();
   $("walletText").textContent = address ? "✓ " + address.slice(0, 6) + "..." + address.slice(-4) : T().connect;
   $("wallet").classList.toggle("linked", !!address);
 }
@@ -957,9 +1074,13 @@ function loadWallet() {
   script.onload = () => {
     ton = new window.TON_CONNECT_UI.TonConnectUI({ manifestUrl: location.origin + "/tonconnect-manifest.json" });
     ton.onStatusChange((w) => {
-      const raw = w ? w.account.address : "";
+      const next = w ? w.account.address : "";
+      if (next !== raw) { gram = null; askedAt = 0; }
+      raw = next;
+      mainnet = !w || !w.account.chain || w.account.chain === "-239";
       address = raw && window.TON_CONNECT_UI.toUserFriendlyAddress ? window.TON_CONNECT_UI.toUserFriendlyAddress(raw) : raw;
       drawWallet();
+      loadBalance();
     });
   };
   script.onerror = () => script.remove();
@@ -969,6 +1090,7 @@ function loadWallet() {
 async function walletClick() {
   if (!ton) {
     $("status").textContent = T().walletWait;
+    toast(T().walletWait);
     if (!document.querySelector("script[src*=tonconnect]")) loadWallet();
     return;
   }
@@ -1275,6 +1397,8 @@ function render(d) {
 
   $("taskList").replaceChildren(...d.tasks.map((t) => {
     const row = el("div", "card row");
+    const icon = el("i", "taskIcon");
+    icon.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + (ICONS[t.id] || ICONS.group) + '"/></svg>';
     const info = el("div", "grow");
     info.append(el("div", "", T().task[t.id]), el("small", "", "+" + t.reward + T().points + (t.goal > 1 ? " | " + t.have + "/" + t.goal : "")));
     const b = el("button", "", t.done ? "✓" : T().claim);
@@ -1287,7 +1411,13 @@ function render(d) {
       actions.append(j);
     }
     actions.append(b);
-    row.append(info, actions);
+    if (t.goal > 1) {
+      const track = el("div", "mini"), part = el("i", "");
+      part.style.width = t.have * 100 / t.goal + "%";
+      track.append(part);
+      info.append(track);
+    }
+    row.append(icon, info, actions);
     return row;
   }));
 
@@ -1345,9 +1475,32 @@ document.querySelectorAll("nav button").forEach((b) => {
     b.classList.add("on");
     $(b.dataset.page).classList.add("on");
     document.body.dataset.page = b.dataset.page;
+    if (b.dataset.page === "swap") loadBalance();
     call(b.dataset.page === "top" ? "top" : undefined);
   };
 });
+async function copyLink() {
+  if (!link) return;
+  let ok = true;
+  try {
+    await navigator.clipboard.writeText(link);
+  } catch (e) {
+    // للتيليفونات القديمة
+    const box = document.createElement("textarea");
+    box.value = link;
+    box.style.cssText = "position:fixed;opacity:0;user-select:text;-webkit-user-select:text";
+    document.body.append(box);
+    box.select();
+    ok = document.execCommand("copy");
+    box.remove();
+  }
+  buzz(ok ? "success" : "error");
+  toast(ok ? T().copied : T().copyFailed);
+}
+$("copy").onclick = copyLink;
+$("swapConnect").onclick = () => $("wallet").click();
+$("unlink").onclick = () => $("wallet").click();
+$("refresh").onclick = () => loadBalance(true);
 $("share").onclick = () => {
   if (link) app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(T().shareText));
 };
