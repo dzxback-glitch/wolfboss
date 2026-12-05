@@ -838,6 +838,56 @@ body[data-page=home] #fab{bottom:calc(190px + env(safe-area-inset-bottom))}
 #adBtn:disabled{background:#ffffff0d;color:#8b919d}
 #tasks{padding-bottom:70px}
 @media (prefers-reduced-motion:reduce){.panel{animation:none}}
+
+/* Compact responsive mobile typography */
+body{font-size:13px;line-height:1.45}
+button{font-size:13px;letter-spacing:0}
+h3{font-size:17px;margin:12px 0 7px}
+.card{padding:10px;margin:6px 0;border-radius:12px}
+.profile{padding:8px 0 4px;margin:0 0 4px}
+.who{column-gap:6px}
+#name{font-size:13px}
+.score #points{font-size:20px}
+body[data-page=home] .score #points{font-size:clamp(30px,6vh,42px);letter-spacing:0}
+body[data-page=home] .score small{letter-spacing:2px;text-indent:0}
+#home.on{padding-bottom:8px;column-gap:6px}
+#status{font-size:12px;min-width:0;overflow-wrap:anywhere}
+.chips{margin:-6px 0 5px;gap:6px}
+.chips .chip{font-size:11px;padding:2px 7px}
+#digPct{font-size:13px}
+.cycle{height:11px;margin-bottom:8px}
+#wallet{width:48px;min-height:48px;border-radius:12px}
+#btn,#share{min-height:48px;padding:10px;font-size:13px;letter-spacing:1px;border-radius:12px}
+#btn:disabled{font-size:17px}
+#home.working #btn{letter-spacing:2px}
+nav button,nav button.on{padding:7px 0 6px;font-size:10px;min-height:44px}
+nav svg{width:20px;height:20px}
+.head b{font-size:14px}
+.cta,#swap .cta{min-height:44px;font-size:12px;letter-spacing:.5px}
+.big{font-size:22px}.bonus{font-size:32px}
+#timer{font-size:20px;letter-spacing:1px}
+.amount bdi,.gramLine bdi{font-size:25px}
+.cost>bdi{font-size:17px}
+#taskList .row{padding:8px;gap:8px}
+#taskList .grow,.ads .grow,.steps li{font-size:12px}
+#taskList .row button,#adBtn,#copy{min-height:44px}
+#splash h1{font-size:27px;letter-spacing:5px}
+#fab{width:46px;height:46px}
+body[data-page=home] #fab{bottom:calc(160px + env(safe-area-inset-bottom))}
+@media(max-width:360px){
+ .who{column-gap:4px}
+ .avatar{width:34px;height:34px}
+ .avatar img{width:31px;height:31px}
+ .avatar span{line-height:31px}
+ .tool{width:32px;min-width:32px;height:32px}
+ .chips .chip{padding:2px 5px}
+}
+@media(max-height:600px){
+ body[data-page=home] .score #points{font-size:28px}
+ #wallet,#btn{min-height:44px}
+ #wallet{width:44px}
+ body[data-page=home] #fab{bottom:calc(140px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body data-page="home">
