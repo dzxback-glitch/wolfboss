@@ -46,8 +46,13 @@ async function getUser(initData, token) {
   const text = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
   const secret = await hmac(enc.encode("WebAppData"), token);
   if (hex(await hmac(secret, text)) !== hash) return null;
-  if (Date.now() / 1000 - Number(p.get("auth_date")) > 86400) return null;
-  return JSON.parse(p.get("user"));
+  const date = Number(p.get("auth_date"));
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(date) || date <= 0 || date > now + 60 || now - date > 86400) return null;
+  try {
+    const user = JSON.parse(p.get("user"));
+    return user && Number.isSafeInteger(user.id) && user.id > 0 ? user : null;
+  } catch { return null; }
 }
 
 const tg = (env, method, body) =>
@@ -188,6 +193,8 @@ export default {
 
     // افتح هاد الرابط مرة وحدة: ينشئ الجدول ويربط البوت
     if (url.pathname === "/setup") {
+      if (req.method !== "POST" || !env.SETUP_SECRET || req.headers.get("Authorization") !== "Bearer " + env.SETUP_SECRET)
+        return new Response("forbidden", { status: 403 });
       await migrate(env);
       // بعد أول إعداد، ما يقدر حتى واحد يحول البوت لرابط آخر
       const saved = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'origin'").first())?.value;
@@ -218,8 +225,12 @@ export default {
     }
 
     if (url.pathname === "/api" && req.method === "POST") {
-      const { initData, action } = await req.json();
-      const user = await getUser(initData || "", env.BOT_TOKEN);
+      let body;
+      try { body = await req.json(); } catch { return new Response("invalid request", { status: 400 }); }
+      if (!body || typeof body.initData !== "string" || body.initData.length > 16384 || typeof body.action !== "string")
+        return new Response("invalid request", { status: 400 });
+      const { initData, action } = body;
+      const user = await getUser(initData, env.BOT_TOKEN);
       if (!user) return new Response("unauthorized", { status: 401 });
       const now = Math.floor(Date.now() / 1000);
       await rollSeason(env, now);
