@@ -38,16 +38,52 @@ async function hmac(key, msg) {
 }
 const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 
-// التأكد باللي الطلب جاي من تلقرام صح
+// مقارنة ثابتة الطول لتقليل تسريب معلومات المقارنة
+function safeEqual(a, b) {
+  const x = enc.encode(String(a));
+  const y = enc.encode(String(b));
+  let diff = x.length ^ y.length;
+  const length = Math.max(x.length, y.length);
+  for (let i = 0; i < length; i++) diff |= (x[i] || 0) ^ (y[i] || 0);
+  return diff === 0;
+}
+
+// التأكد من بيانات Telegram قبل قبول أي طلب
 async function getUser(initData, token) {
-  const p = new URLSearchParams(initData);
+  if (typeof initData !== "string" || !initData || typeof token !== "string" || !token) return null;
+
+  let p;
+  try {
+    p = new URLSearchParams(initData);
+  } catch {
+    return null;
+  }
+
+  const entries = [...p.entries()];
   const hash = p.get("hash");
+  if (!hash || !/^[a-f0-9]{64}$/i.test(hash) ||
+      new Set(entries.map(([key]) => key)).size !== entries.length) return null;
+
   p.delete("hash");
-  const text = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
+  const authRaw = p.get("auth_date");
+  if (!authRaw || !/^\d+$/.test(authRaw)) return null;
+  const authDate = Number(authRaw);
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(authDate) || authDate > now + 30 || now - authDate > 86400) return null;
+
+  const dataCheck = [...p.entries()].map(([key, value]) => `${key}=${value}`).sort().join("\n");
   const secret = await hmac(enc.encode("WebAppData"), token);
-  if (hex(await hmac(secret, text)) !== hash) return null;
-  if (Date.now() / 1000 - Number(p.get("auth_date")) > 86400) return null;
-  return JSON.parse(p.get("user"));
+  const expected = hex(await hmac(secret, dataCheck));
+  if (!safeEqual(expected, hash.toLowerCase())) return null;
+
+  try {
+    const user = JSON.parse(p.get("user") || "null");
+    if (!user || typeof user !== "object" ||
+        !Number.isSafeInteger(Number(user.id)) || Number(user.id) <= 0) return null;
+    return user;
+  } catch {
+    return null;
+  }
 }
 
 const tg = (env, method, body) =>
@@ -57,15 +93,28 @@ const tg = (env, method, body) =>
     body: JSON.stringify(body),
   });
 
-// صاحبك يتحسب غير كي يكمل أول حفر (باش نقصو الغش)
+// صرف مكافأة الإحالة داخل batch واحدة حتى لا تُعلّم مدفوعة قبل صرفها
+// 0 = غير مدفوعة، 2 = قيد المعالجة داخل المعاملة، 1 = مدفوعة
 async function payReferrer(env, id) {
-  const first = await env.DB.prepare(
-    "UPDATE users SET ref_paid = 1 WHERE id = ? AND ref_paid = 0 AND referrer IS NOT NULL"
-  ).bind(id).run();
-  if (!first.meta.changes) return;
-  await env.DB.prepare(
-    "UPDATE users SET points = points + ?, friends = friends + 1 WHERE id = (SELECT referrer FROM users WHERE id = ?) AND friends < ? AND banned = 0"
-  ).bind(REF_REWARD, id, REF_MAX).run();
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE users SET ref_paid = 2
+       WHERE id = ? AND ref_paid = 0 AND referrer IS NOT NULL
+       AND EXISTS (
+         SELECT 1 FROM users r
+         WHERE r.id = users.referrer AND r.friends < ? AND r.banned = 0
+       )`
+    ).bind(id, REF_MAX),
+    env.DB.prepare(
+      `UPDATE users SET points = points + ?, friends = friends + 1
+       WHERE id = (
+         SELECT referrer FROM users WHERE id = ? AND ref_paid = 2
+       ) AND friends < ? AND banned = 0`
+    ).bind(REF_REWARD, id, REF_MAX),
+    env.DB.prepare(
+      "UPDATE users SET ref_paid = 1 WHERE id = ? AND ref_paid = 2"
+    ).bind(id),
+  ]);
 }
 
 const BANNER = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/banner.png?v=3";
@@ -186,8 +235,14 @@ export default {
     const url = new URL(req.url);
     const hookSecret = hex(await hmac(enc.encode(env.BOT_TOKEN), "webhook"));
 
-    // افتح هاد الرابط مرة وحدة: ينشئ الجدول ويربط البوت
+    // الإعداد محمي بسر SETUP_SECRET (32 حرفاً على الأقل) ويرسل عبر POST header
     if (url.pathname === "/setup") {
+      const setupSecret = String(env.SETUP_SECRET || "");
+      const suppliedSecret = req.headers.get("X-Setup-Secret") || "";
+      if (req.method !== "POST" || setupSecret.length < 32 ||
+          !safeEqual(suppliedSecret, setupSecret)) {
+        return new Response("forbidden", { status: 403 });
+      }
       await migrate(env);
       // بعد أول إعداد، ما يقدر حتى واحد يحول البوت لرابط آخر
       const saved = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'origin'").first())?.value;
