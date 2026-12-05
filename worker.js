@@ -3,6 +3,7 @@
 
 import { handleAdmin, runCron, setSetting } from "./admin.js";
 
+const APP_ORIGIN = "https://wolfboss.dpdns.org";
 const WAIT = 8 * 60 * 60; // مدة الحفر بالثواني
 const REWARD = 40;        // النقاط في كل دورة
 const REF_REWARD = 50;    // مكافأة كل صاحب نشيط
@@ -75,7 +76,7 @@ async function payReferrer(env, id) {
 
 const BANNER = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/banner.png?v=3";
 
-async function welcome(env, msg, origin) {
+async function welcome(env, msg) {
   const name = String(msg.from.first_name || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const text = [
     `<b>WELCOME TO WOLF BOSS, ${name}</b>`,
@@ -91,7 +92,7 @@ async function welcome(env, msg, origin) {
   ].join("\n");
   const reply_markup = {
     inline_keyboard: [
-      [{ text: "🐺 PLAY NOW", web_app: { url: origin } }],
+      [{ text: "🐺 PLAY NOW", web_app: { url: APP_ORIGIN } }],
       [{ text: "👥 Join the pack", url: "https://t.me/" + GROUP }],
     ],
   };
@@ -221,7 +222,7 @@ export default {
           (await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(ref).first());
         await env.DB.prepare("INSERT OR IGNORE INTO users (id, name, referrer) VALUES (?, ?, ?)")
           .bind(msg.from.id, msg.from.first_name, valid ? ref : null).run();
-        await welcome(env, msg, url.origin);
+        await welcome(env, msg);
       }
       return new Response("ok");
     }
@@ -372,7 +373,7 @@ export default {
     // ملف التعريف اللي تقراه المحفظة (TON Connect)
     if (url.pathname === "/tonconnect-manifest.json")
       return Response.json(
-        { url: url.origin, name: "Wolf Boss", iconUrl: ICON },
+        { url: APP_ORIGIN, name: "Wolf Boss", iconUrl: ICON },
         { headers: { "access-control-allow-origin": "*" } }
       );
 
@@ -1314,7 +1315,7 @@ function loadWallet() {
   const script = document.createElement("script");
   script.src = "https://unpkg.com/@tonconnect/ui@6.2.1/dist/tonconnect-ui.min.js";
   script.onload = () => {
-    ton = new window.TON_CONNECT_UI.TonConnectUI({ manifestUrl: location.origin + "/tonconnect-manifest.json" });
+    ton = new window.TON_CONNECT_UI.TonConnectUI({ manifestUrl: "${APP_ORIGIN}/tonconnect-manifest.json" });
     ton.onStatusChange((w) => {
       const next = w ? w.account.address : "";
       if (next !== raw) { gram = null; askedAt = 0; }
