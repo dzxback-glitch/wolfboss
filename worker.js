@@ -1943,8 +1943,8 @@ setInterval(() => { if (!busy) draw(); }, 1000);
 
 window.openGoldRush=function(){
  if(document.getElementById('goldOverlay'))return;
- const overlay=document.createElement('div');overlay.id='goldOverlay';overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#050608;display:flex;flex-direction:column;height:100%;';
- const close=document.createElement('button');close.textContent='‹ THE GAME';close.style.cssText='flex:none;padding:14px;background:#111;color:#e9c77a;border:0;text-align:left;font-weight:bold';
+ const overlay=document.createElement('div');overlay.id='goldOverlay';overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#050608;display:flex;flex-direction:column;height:100dvh;max-height:100%;overflow:hidden;';
+ const close=document.createElement('button');close.textContent='‹ THE GAME';close.style.cssText='flex:none;padding:8px 12px;background:#111;color:#e9c77a;border:0;text-align:left;font-weight:bold';
  const frame=document.createElement('iframe');frame.title='Gold Rush';frame.style.cssText='flex:1;min-height:0;width:100%;border:0;display:block';frame.src='/gold-rush';
  const previous=document.body.style.overflow;document.body.style.overflow='hidden';
  let reward=false;const listener=e=>{if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='goldRushReward')reward=true};
