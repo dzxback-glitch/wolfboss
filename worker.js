@@ -910,6 +910,7 @@ body[data-page=home] .profile>.bar{width:76%;margin:7px auto 3px}
 @media(max-height:600px){body[data-page=home] .score #points{font-size:28px}body[data-page=home] .profile>.bar{display:block;height:4px;margin:4px auto 2px}}
 @media(prefers-reduced-motion:reduce){.profile #fill{transition:none}}
 /* Tasks, podium and wheel */
+.ads.adsDone{border-color:#427c5c;background:#102019}.ads.adsDone #adBtn{color:#83d5a5}
 .taskSection{margin:14px 0 6px;font-size:12px;color:#d9b45a;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
 .taskSection::after{content:"";height:1px;background:#d9b45a33;flex:1}
 #taskList .row.taskReady{border:1px solid #d9b45a88;background:linear-gradient(110deg,#292012,#111216)}
@@ -1012,12 +1013,13 @@ body[data-page=home] .profile>.bar{width:76%;margin:7px auto 3px}
 </section>
 
 <section class="page" id="tasks">
+  <h3 data-t="tasksTitle"></h3><h4 id="dailyTaskHeading" class="taskSection"></h4>
   <div class="card ads">
     <i class="taskIcon"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3zM10 8l5 3-5 3zM8 21h8"/></svg></i>
     <div class="grow"><b data-t="adTitle"></b><small id="adText"></small></div>
     <button id="adBtn" disabled></button>
   </div>
-  <h3 data-t="tasksTitle"></h3><div id="taskList"></div>
+  <div id="taskList"></div>
 </section>
 
 <section class="page" id="swap">
@@ -1523,6 +1525,7 @@ function drawAds() {
   $("adText").textContent = !a.block ? T().adSoon : "+" + a.reward + T().points + " | " + (a.limit - a.left) + "/" + a.limit;
   $("adBtn").textContent = !a.block ? T().soon : adBusy ? "..." : a.left > 0 ? T().watch : "✓";
   $("adBtn").disabled = !ready || adBusy;
+  $("adBtn").closest(".ads").classList.toggle("adsDone", !!a.block && a.left === 0);
 }
 
 async function watchAd() {
@@ -1630,7 +1633,7 @@ async function call(action) {
     const d = await r.json();
     if (d.spin) await turnWheel(d.spin);
     render(d);
-    if (d.spin) { toast(T().won + d.spin.prize + T().points); if (still || shown === null) rewardSound(0); }
+    if (d.spin) { toast(T().won + d.spin.prize + T().points); if (still) rewardSound(0); }
     else if (d.levelUp) toast(T().levelUp + d.levelUp.level + "  +" + d.levelUp.reward);
     else if (d.notice) toast(T()[d.notice]);
     busy = false; draw();
@@ -1725,7 +1728,8 @@ function render(d) {
   };
   const dailyTasks = d.tasks.filter(t => t.id === "adBonus");
   const permanentTasks = d.tasks.filter(t => t.id !== "adBonus");
-  $("taskList").replaceChildren(...(dailyTasks.length ? [el("h4", "taskSection", labels[0]), ...dailyTasks.map(taskRow)] : []), el("h4", "taskSection", labels[1]), ...permanentTasks.map(taskRow));
+  $("dailyTaskHeading").textContent = labels[0];
+  $("taskList").replaceChildren(...dailyTasks.map(taskRow), el("h4", "taskSection", labels[1]), ...permanentTasks.map(taskRow));
 
   if (d.top) {
     seasonEnd = Date.now() + d.season.left * 1000;
