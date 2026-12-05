@@ -958,6 +958,13 @@ nav button[data-page=game] span{display:block;font-size:9px;white-space:nowrap}
 .profileIntro button{width:auto;min-height:44px;padding:8px 12px}
 .withdrawCard{margin-top:16px;border:1px solid #d9b45a44}
 .withdrawCard p{color:#aab1bf}
+/* Premium hub */
+.gameBanner{text-align:center;border:1px solid #8c703e;border-radius:22px;padding:15px 12px 18px;background:radial-gradient(ellipse at top,#49371b,#17191e 57%,#0c0d11);box-shadow:0 8px 24px #0008}
+.gameBanner>small{font-size:10px;letter-spacing:2px;color:#c6a96b}.gameBanner svg{display:block;width:155px;height:100px;margin:5px auto}.gameBanner h2{margin:0;color:#f4d58a;font-size:28px;letter-spacing:3px}.gameBanner p{margin:7px 0 12px;color:#b9b6ae;font-size:13px}.gameStatus{display:inline-block;border:1px solid #b58e464d;border-radius:20px;padding:6px 10px;color:#e4c77f;font-size:10px}
+.hubHeading{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 9px;font-size:13px}.hubHeading small{color:#a69b85;font-size:10px}.gameTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.gameTile{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;border:1px solid #ffffff19;border-radius:14px;padding:12px 3px;background:linear-gradient(155deg,#30251a,#101116);color:#e7d7b4}.gameTile svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.gameTile b{font-size:11px;overflow-wrap:anywhere}.gameTile small{font-size:9px;color:#a9a5a0}.gameTile:nth-child(2){background:linear-gradient(155deg,#18312c,#101116);color:#a8d6c4}.gameTile:nth-child(3){background:linear-gradient(155deg,#242b40,#101116);color:#b8c7e9}.hubFoot{text-align:center;font-size:11px;color:#9297a1;margin:12px 0}
+.profileTop{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.profileTop h3{margin:0}.profileTop button{width:auto;min-height:34px;padding:5px 12px;background:#ffffff0c;border:1px solid #ffffff19;box-shadow:none;color:#d9b45a}
+.profileHero{border:1px solid #8c703e;border-radius:20px;padding:15px;background:radial-gradient(ellipse at top right,#42351e,#15171d 65%);box-shadow:0 8px 24px #0005}.profileIdentity{display:flex;align-items:center;gap:11px}.profilePortrait{position:relative;width:54px;height:54px;flex:none;border:2px solid #d9b45a;border-radius:50%;background:#111216;display:grid;place-items:center;font-size:24px;overflow:hidden}.profilePortrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.profileIdentityText{min-width:0;display:flex;flex-direction:column;gap:4px}.profileIdentityText b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}.profileIdentityText small{color:#e8ce91}.profileBalance{display:flex;flex-direction:column;margin:15px 0 10px;gap:3px}.profileBalance small{color:#b6b1a7}.profileBalance strong{font-size:32px;color:#f4d58a;line-height:1.1}.profileBalance strong span{font-size:13px}.profileTrack{height:5px;border-radius:5px;background:#ffffff16;overflow:hidden;margin-bottom:6px}.profileTrack i{display:block;height:100%;background:linear-gradient(90deg,#a77b32,#ffe7a4);transition:width .4s}#profileProgressText{font-size:10px;color:#b6b1a7}
+.profileTabs{display:flex;gap:5px;background:#111216;border:1px solid #ffffff12;border-radius:13px;padding:4px;margin:12px 0}.profileTabs button{flex:1;min-width:0;min-height:40px;padding:5px 2px;font-size:11px;background:none;color:#aab1bf;border:0;box-shadow:none;border-radius:9px;overflow-wrap:anywhere}.profileTabs button.selected{background:linear-gradient(135deg,#f7dc93,#c29a4b);color:#181109;font-weight:700}#profile [hidden]{display:none!important}#profile .withdrawCard{margin-top:0;padding:16px}#profile .price,#profile .purse{border:1px solid #ffffff15}
 </style>
 </head>
 <body data-page="home">
@@ -1044,12 +1051,13 @@ nav button[data-page=game] span{display:block;font-size:9px;white-space:nowrap}
 </section>
 
 <section class="page" id="game">
-  <div class="card gameHero"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 13h22c5 0 8 4 9 10l2 9c1 6-4 9-8 5l-7-7H17l-7 7c-4 4-9 1-8-5l2-9c1-6 4-10 9-10zM11 23h10M16 18v10M32 20h2M37 25h2"/></svg><h3 data-t="game"></h3><p data-t="gameIntro"></p></div>
-  <div class="card gamePlaceholder"><svg viewBox="0 0 24 24"><path d="M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4M12 14v3"/></svg><div class="grow"><b data-t="gameComing"></b><p data-t="gameNote"></p></div><span class="soon" data-t="soon"></span></div>
-</section>
+<div class="gameBanner"><small>WOLFBOSS / GAMING HUB</small><svg viewBox="0 0 160 100" aria-hidden="true"><circle cx="80" cy="50" r="46" fill="none" stroke="#d9b45a" opacity=".25"/><path d="M45 28h70q15 0 20 18l9 25q3 15-11 12l-25-20H52L27 83q-14 3-11-12l9-25q5-18 20-18Z" fill="#15171d" stroke="#e8ce91" stroke-width="3"/><path d="M40 47h22M51 36v22" stroke="#e8ce91" stroke-width="4" stroke-linecap="round"/><circle cx="113" cy="43" r="5" fill="#e8ce91"/><circle cx="124" cy="54" r="5" fill="#a67b30"/></svg><h2>THE GAME</h2><p data-t="gameIntro"></p><span class="gameStatus" data-t="gameComing"></span></div>
+<div class="hubHeading"><b data-t="gameLibrary"></b><small>00 <span data-t="gameAvailable"></span></small></div>
+<div class="gameTiles"><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8l35 35-6 6L6 14V8zM52 8L17 43l6 6 35-35V8zM11 40l13 13M40 53l13-13"/></svg><b data-t="gameSlotOne"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M8 24l12-14h24l12 14-24 31zM8 24h48M20 10l12 45 12-45"/></svg><b data-t="gameSlotTwo"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8h40v48H12zM19 15h26v21H19zM20 45h12M26 39v12M42 45h3"/></svg><b data-t="gameSlotThree"></b><small data-t="soon"></small></div></div><p class="hubFoot" data-t="gameNote"></p></section>
 <section class="page" id="profile">
-  <div class="card profileIntro"><h3 data-t="profileTitle"></h3><button id="profileBack" data-t="backHome"></button></div>
-  <h3 data-t="swap"></h3>
+  <div class="profileTop"><h3 data-t="profileTitle"></h3><button id="profileBack" data-t="backHome"></button></div>
+<div class="profileHero"><div class="profileIdentity"><div class="profilePortrait"><span id="profileInitial">🐺</span><img id="profilePhoto" alt="" referrerpolicy="no-referrer" hidden></div><div class="profileIdentityText"><b id="profileName">—</b><small id="profileLevel">—</small></div></div><div class="profileBalance"><small data-t="profilePoints"></small><strong><bdi id="profileWB">0</bdi> <span>WB</span></strong></div><div class="profileTrack"><i id="profileProgress"></i></div><small id="profileProgressText"></small></div>
+<div class="profileTabs" role="group"><button class="selected" data-profile-tab="wallet" data-t="purse"></button><button data-profile-tab="swap" data-t="swap"></button><button data-profile-tab="withdraw" data-t="withdrawTitle"></button></div><div id="profileWalletPanel">
   <div class="card price">
     <span class="coinG"><svg viewBox="0 0 64 64" role="img" aria-label="GRAM"><path fill="#30A1F5" d="M32 3 59 22 48 59H16L5 22Z"/><path fill="#fff" d="M32 14 37.2 26.8 50 32 37.2 37.2 32 50 26.8 37.2 14 32 26.8 26.8Z"/></svg></span>
     <div class="grow"><b>GRAM</b><small data-t="priceLabel"></small></div>
@@ -1069,7 +1077,7 @@ nav button[data-page=game] span{display:block;font-size:9px;white-space:nowrap}
       <div class="purseActions"><button id="refresh" data-t="refresh"></button><button id="unlink" data-t="unlink"></button></div>
     </div>
   </div>
-  <div class="head"><b data-t="swapTitle"></b><span class="soon" data-t="soon"></span></div>
+</div><div id="profileSwapPanel" hidden><div class="head"><b data-t="swapTitle"></b><span class="soon" data-t="soon"></span></div>
   <div class="box">
     <small data-t="from"></small>
     <div class="amount"><bdi id="swapWB">0</bdi><span class="token"><i class="wb">WB</i>WB</span></div>
@@ -1081,7 +1089,7 @@ nav button[data-page=game] span{display:block;font-size:9px;white-space:nowrap}
   </div>
   <button class="cta" disabled data-t="soon"></button>
   <p class="note" data-t="swapNote"></p>
-  <div class="card withdrawCard"><div class="head"><b data-t="withdrawTitle"></b><span class="soon" data-t="soon"></span></div><p data-t="withdrawNote"></p><button class="cta" disabled data-t="soon"></button></div>
+</div><div id="profileWithdrawPanel" hidden><div class="card withdrawCard"><div class="head"><b data-t="withdrawTitle"></b><span class="soon" data-t="soon"></span></div><p data-t="withdrawNote"></p><button class="cta" disabled data-t="soon"></button></div></div>
 </section>
 
 <section class="page" id="friends">
@@ -1193,6 +1201,9 @@ let lang = ["ar", "ru"].includes(load("lang3")) ? load("lang3") : "en";
 Object.assign(TEXT.en,{game:"THE GAME",gameIntro:"A new chapter for the pack",gameComing:"Games in development",gameNote:"New games will appear here when ready.",profileTitle:"Profile",backHome:"Home",withdrawTitle:"Withdraw",withdrawNote:"Withdrawals are not available yet."});
 Object.assign(TEXT.ar,{game:"THE GAME",gameIntro:"فصل جديد للقطيع",gameComing:"ألعاب قيد التطوير",gameNote:"ستظهر الألعاب الجديدة هنا عند جاهزيتها.",profileTitle:"الملف الشخصي",backHome:"الرئيسية",withdrawTitle:"السحب",withdrawNote:"السحب غير متاح حاليا."});
 Object.assign(TEXT.ru,{game:"THE GAME",gameIntro:"Новая глава для стаи",gameComing:"Игры в разработке",gameNote:"Новые игры появятся здесь, когда будут готовы.",profileTitle:"Профиль",backHome:"Главная",withdrawTitle:"Вывод",withdrawNote:"Вывод пока недоступен."});
+Object.assign(TEXT.en,{gameLibrary:"Game library",gameAvailable:"available",gameSlotOne:"Arena",gameSlotTwo:"Adventure",gameSlotThree:"Arcade",profilePoints:"Your WB points"});
+Object.assign(TEXT.ar,{gameLibrary:"مكتبة الألعاب",gameAvailable:"متاحة",gameSlotOne:"الساحة",gameSlotTwo:"المغامرة",gameSlotThree:"أركيد",profilePoints:"رصيد نقاط WB"});
+Object.assign(TEXT.ru,{gameLibrary:"Библиотека игр",gameAvailable:"доступно",gameSlotOne:"Арена",gameSlotTwo:"Приключения",gameSlotThree:"Аркада",profilePoints:"Ваши очки WB"});
 const T = () => TEXT[lang];
 
 function applyLang() {
@@ -1696,6 +1707,12 @@ function render(d) {
   if ($("initial").textContent === "🐺" && d.name) $("initial").textContent = Array.from(d.name)[0];
   showPoints(d.points);
   $("swapWB").textContent = d.points;
+  $("profileName").textContent = d.name;
+  $("profileInitial").textContent = d.name ? Array.from(d.name)[0] : "🐺";
+  $("profileLevel").textContent = T().level + d.level;
+  $("profileWB").textContent = d.points;
+  $("profileProgress").style.width = (d.to ? Math.max(0, Math.min(100, (d.points-d.from)*100/(d.to-d.from))) : 100) + "%";
+  $("profileProgressText").textContent = d.to ? d.points + " / " + d.to : T().maxed;
   $("step").previousElementSibling.hidden = !d.to;
   $("level").textContent = T().level + d.level;
   $("step").textContent = d.to ? d.points + " / " + d.to : T().maxed;
@@ -1825,6 +1842,7 @@ document.querySelectorAll("nav button").forEach((b) => { b.onclick = () => openP
 $("profileEntry").onclick = () => openPage("profile");
 $("profileEntry").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPage("profile"); } };
 $("profileBack").onclick = () => openPage("home");
+document.querySelectorAll("[data-profile-tab]").forEach(b => { b.onclick = () => { const key = b.dataset.profileTab; document.querySelectorAll("[data-profile-tab]").forEach(t => t.classList.toggle("selected", t === b)); ["wallet","swap","withdraw"].forEach(k => { $("profile" + k[0].toUpperCase() + k.slice(1) + "Panel").hidden = k !== key; }); if (key === "wallet") { loadPrice(); loadBalance(); } }; });
 async function copyLink() {
   if (!link) return;
   let ok = true;
@@ -1878,6 +1896,8 @@ const photo = app.initDataUnsafe && app.initDataUnsafe.user && app.initDataUnsaf
 if (photo) {
   $("photo").onload = () => { $("photo").hidden = false; };
   $("photo").src = photo;
+  $("profilePhoto").onload = () => { $("profilePhoto").hidden = false; };
+  $("profilePhoto").src = photo;
 }
 applyLang();
 if (app.disableVerticalSwipes) app.disableVerticalSwipes();
