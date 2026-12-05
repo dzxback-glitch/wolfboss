@@ -14,7 +14,7 @@ const TASKS = {
   mine5: { bit: 1, col: "cycles", goal: 5, reward: 30 },
   friends3: { bit: 2, col: "friends", goal: 3, reward: 50 },
 };
-const ICON = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/icon.png";
+const ICON = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/icon.png?v=3";
 // المستويات: كل مستوى يطلب ضعف اللي قبلو، والجائزة تتضاعف
 const MAX_LEVEL = 10;
 const need = (level) => 500 * (2 ** (level - 1) - 1); // 0, 500, 1500, 3500...
@@ -68,7 +68,7 @@ async function payReferrer(env, id) {
   ).bind(REF_REWARD, id, REF_MAX).run();
 }
 
-const BANNER = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/banner.png";
+const BANNER = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/banner.png?v=3";
 
 async function welcome(env, msg, origin) {
   const name = String(msg.from.first_name || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
