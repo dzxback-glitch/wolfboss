@@ -8,8 +8,8 @@ export const tileInterval=l=>Math.max(420,800-40*(l-1));
 export function tileAt(seed,tick,i,l){let x=(seed^Math.imul(tick+1,0x9e3779b1)^Math.imul(i+1,0x85ebca6b))>>>0;x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);const r=((x^(x>>>16))>>>0)/4294967296,p=Math.min(.42,.1+.025*(l-1));return r<p?4:r<p+.09?3:r<p+.43?1:r<.92?2:0;}
 const fresh=()=>({seed:seed(),epoch:Date.now(),level:1,lives:3,score:0,streak:0,tiles:board(1),lockUntil:0,last:0});
 export function move(s,i,now,tick){
- if(!Number.isInteger(i)||i<0||i>8||s.lockUntil||now-s.last<150)return null;
- const current=Math.floor((now-s.epoch+i*83)/tileInterval(s.level));if(!Number.isInteger(tick)||tick<current-1||tick>current||tick<0)return null;const t=tileAt(s.seed,tick,i,s.level);if(!t)return null;
+ if(s.ready||!Number.isInteger(i)||i<0||i>8||s.lockUntil||now-s.last<150)return null;
+ const current=Math.floor((now-s.epoch+i*83)/tileInterval(s.level));if(!Number.isInteger(tick)||tick<current-1||tick>current||tick<0)return null;const t=tileAt(s.seed,tick,i,s.level);if(!t)return null;s.used??=Array(9).fill(-1);if(tick<=s.used[i])return null;s.used[i]=tick;
  s.last=now;
  if(t===4){s.lives--;s.streak=0;}
  else if(t===2){s.score=Math.max(0,s.score-5);s.streak=0;}
@@ -18,8 +18,8 @@ export function move(s,i,now,tick){
  if(!s.tiles.some(t=>t===1||t===3))s.tiles[(i+4)%9]=1;
  let reward=0;
  if(!s.lives||s.level>=10&&s.score>=target(s.level)){s.lives=0;s.lockUntil=now+86400000;reward=s.level*10;}
- else if(s.score>=target(s.level)){s.level++;s.seed=seed();s.epoch=now;s.score=0;s.streak=0;s.tiles=board(s.level);}
- return {state:s,reward};
+ else if(s.score>=target(s.level)){s.ready=true;}
+ return {state:s,reward,hit:t};
 }
 export async function resetGoldTest(env,id,test){
  if(!env.ADMIN_ID||String(id)!==String(env.ADMIN_ID).trim())throw Error("Forbidden");
@@ -36,6 +36,7 @@ export async function goldRush(env,id,body){
  if(body.version!==row.version)return Response.json({error:"stale",state:s,version:row.version,now},{status:409});
  let result;
  if(body.action==="goldStart"&&s.lockUntil&&now>=s.lockUntil)result={state:{...fresh(),test:s.test===true},reward:0};
+ else if(body.action==="goldStart"&&s.ready&&!s.lockUntil)result={state:{...s,level:s.level+1,seed:seed(),epoch:now,score:0,streak:0,used:Array(9).fill(-1),ready:false,tiles:board(s.level+1)},reward:0};
  else if(body.action==="goldHit")result=move(s,body.index,now,body.tick);
  if(result&&s.test===true){result.reward=0;result.state.test=true;}
  if(!result)return Response.json({error:"invalid move",state:s,version:row.version,now},{status:409});
@@ -45,5 +46,5 @@ export async function goldRush(env,id,body){
  env.DB.prepare("UPDATE users SET points=points+? WHERE id=? AND banned=0 AND changes()=1").bind(result.reward,id)
  ]);
  if(!writes[0].meta.changes)return Response.json({error:"stale"},{status:409});
- return Response.json({state:result.state,version:row.version+1,now,reward:result.reward});
+ return Response.json({state:result.state,version:row.version+1,now,reward:result.reward,hit:result.hit});
 }
