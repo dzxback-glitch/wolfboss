@@ -227,7 +227,7 @@ export default {
     if (url.pathname === "/api" && req.method === "POST") {
       let body;
       try { body = await req.json(); } catch { return new Response("invalid request", { status: 400 }); }
-      if (!body || typeof body.initData !== "string" || body.initData.length > 16384 || typeof body.action !== "string")
+      if (!body || typeof body.initData !== "string" || body.initData.length > 16384 || (body.action !== undefined && typeof body.action !== "string"))
         return new Response("invalid request", { status: 400 });
       const { initData, action } = body;
       const user = await getUser(initData, env.BOT_TOKEN);
