@@ -772,6 +772,16 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 .purseActions{display:flex;gap:8px;margin-top:8px}
 .purseActions button{flex:1;min-height:38px;padding:8px;font-size:12px;border-radius:12px;background:#ffffff0d;border:0;box-shadow:none;color:var(--ivory)}
 #swap h3{margin-top:4px}
+/* سعر GRAM */
+.price{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;margin:0 0 10px}
+.price .grow{flex:1;min-width:0}
+.price .grow small,.cost small{display:block;font-size:11px}
+.coinG{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;font-style:normal;font-size:20px;font-weight:700;color:#04101f;background:linear-gradient(135deg,#bcd4f0,#3f6ea6);box-shadow:0 0 14px #8fb0d855}
+.cost{text-align:right}
+.cost>bdi{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.up{color:#7fd8a8}
+.down{color:#d9646d}
+#gramUsd{display:block;text-align:left;color:#9aa2b1;font-size:14px}
 </style>
 </head>
 <body data-page="home">
@@ -863,6 +873,11 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 
 <section class="page" id="swap">
   <h3 data-t="swap"></h3>
+  <div class="card price">
+    <i class="coinG">G</i>
+    <div class="grow"><b>GRAM</b><small data-t="priceLabel"></small></div>
+    <div class="cost"><bdi id="gramPrice">...</bdi><small><bdi id="gramChange"></bdi></small></div>
+  </div>
   <div class="card purse">
     <div class="head"><b data-t="purse"></b><small id="purseAddress"></small></div>
     <div id="purseOff">
@@ -872,6 +887,7 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
     <div id="purseOn" hidden>
       <small data-t="gramBalance"></small>
       <div class="gramLine"><bdi id="gramBalance">...</bdi><span class="token"><i class="gram">G</i>GRAM</span></div>
+      <bdi id="gramUsd"></bdi>
       <small id="balanceError" data-t="balanceFail" hidden></small>
       <div class="purseActions"><button id="refresh" data-t="refresh"></button><button id="unlink" data-t="unlink"></button></div>
     </div>
@@ -957,7 +973,7 @@ const TEXT = {
   en: {
     welcome: "Welcome to the pack", f1: "Dig & earn points", f2: "Daily rewards", f3: "Lucky wheel", checkin: "Daily check-in", streak: "Streak: ", day: "Day ", checkBtn: "Check in", checkDone: "Come back tomorrow", wheelTitle: "Lucky wheel", wheelNote: "1 free spin a day", spinBtn: "Spin", won: "You won ", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
     copy: "Copy", copied: "Link copied", copyFailed: "Could not copy the link", step1: "Send your link to a friend", step2: "Your friend finishes a first dig", step3: "You get ${REF_REWARD} points", purse: "Your wallet", purseHint: "Connect Tonkeeper to see your GRAM balance. View only: nothing is signed or sent.", gramBalance: "Wallet balance", refresh: "Refresh", unlink: "Disconnect", balanceFail: "Could not load the balance. Try Refresh.",
-    swap: "Swap", swapTitle: "Swap WB to GRAM", soon: "Coming soon", from: "From", to: "To", swapNote: "Swap is not available yet. No rate or date has been set. WB are in-game points with no cash value.",
+    priceLabel: "Price in US dollars", swap: "Swap", swapTitle: "Swap WB to GRAM", soon: "Coming soon", from: "From", to: "To", swapNote: "Swap is not available yet. No rate or date has been set. WB are in-game points with no cash value.",
     tasksTitle: "MISSIONS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
     inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
     inviteCap: "Limit: ${REF_MAX} friends", allRefs: "All referrals", goodRefs: "Successful", seasonEnds: "SEASON ENDS IN", seasonNote: "Top 10 win bonus points", winnersTitle: "Last season: ", dayUnit: "d ", share: "Send invite",
@@ -969,7 +985,7 @@ const TEXT = {
   ar: {
     welcome: "مرحبا بك في القطيع", f1: "احفر واجمع النقاط", f2: "مكافآت يومية", f3: "عجلة الحظ", checkin: "تسجيل الدخول اليومي", streak: "أيام متتالية: ", day: "اليوم ", checkBtn: "سجل دخولك", checkDone: "عد غدا", wheelTitle: "عجلة الحظ", wheelNote: "لفة مجانية كل يوم", spinBtn: "أدر العجلة", won: "ربحت ", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
     copy: "نسخ", copied: "تم نسخ الرابط", copyFailed: "تعذر نسخ الرابط", step1: "أرسل رابطك إلى صديق", step2: "صديقك يكمل أول حفر", step3: "تحصل على ${REF_REWARD} نقطة", purse: "محفظتك", purseHint: "اربط Tonkeeper لترى رصيدك من GRAM. للعرض فقط: لا توقيع ولا إرسال.", gramBalance: "رصيد المحفظة", refresh: "تحديث", unlink: "فصل", balanceFail: "تعذر تحميل الرصيد. اضغط تحديث.",
-    swap: "التبديل", swapTitle: "تبديل WB إلى GRAM", soon: "قريبا", from: "من", to: "إلى", swapNote: "التبديل غير متاح حاليا، ولم يحدد أي سعر أو موعد. WB نقاط داخل اللعبة وليست لها قيمة مالية.",
+    priceLabel: "السعر بالدولار", swap: "التبديل", swapTitle: "تبديل WB إلى GRAM", soon: "قريبا", from: "من", to: "إلى", swapNote: "التبديل غير متاح حاليا، ولم يحدد أي سعر أو موعد. WB نقاط داخل اللعبة وليست لها قيمة مالية.",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
     inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
     inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", allRefs: "كل الإحالات", goodRefs: "الإحالات الناجحة", seasonEnds: "ينتهي الموسم خلال", seasonNote: "أول 10 يربحون نقاطا إضافية", winnersTitle: "الموسم السابق: ", dayUnit: "ي ", share: "إرسال الدعوة",
@@ -981,7 +997,7 @@ const TEXT = {
   ru: {
     welcome: "Добро пожаловать в стаю", f1: "Копай и зарабатывай", f2: "Награды каждый день", f3: "Колесо удачи", checkin: "Ежедневный вход", streak: "Дней подряд: ", day: "День ", checkBtn: "Отметиться", checkDone: "Приходи завтра", wheelTitle: "Колесо удачи", wheelNote: "1 бесплатно в день", spinBtn: "Крутить", won: "Вы выиграли ", prize: "Бонус", levelUp: "НОВЫЙ УРОВЕНЬ! ", join: "Вступить", maxed: "Макс. уровень", notJoined: "Сначала вступите в группу", checkFailed: "Не удалось проверить. Попробуйте позже", connect: "Подключить Tonkeeper", disconnect: "Отключить кошелёк?", walletWait: "Кошелёк загружается, повторите", level: "Уровень ", balance: "ОЧКИ", next: "До уровня", home: "Главная", tasks: "Задания", friends: "Друзья", top: "Рейтинг",
     copy: "Копировать", copied: "Ссылка скопирована", copyFailed: "Не удалось скопировать", step1: "Отправьте ссылку другу", step2: "Друг завершает первую добычу", step3: "Вы получаете ${REF_REWARD} очков", purse: "Ваш кошелёк", purseHint: "Подключите Tonkeeper, чтобы видеть баланс GRAM. Только просмотр: ничего не подписывается и не отправляется.", gramBalance: "Баланс кошелька", refresh: "Обновить", unlink: "Отключить", balanceFail: "Не удалось загрузить баланс. Нажмите «Обновить».",
-    swap: "Обмен", swapTitle: "Обмен WB на GRAM", soon: "Скоро", from: "Отдаёте", to: "Получаете", swapNote: "Обмен пока недоступен. Курс и дата не определены. WB — игровые очки без денежной стоимости.",
+    priceLabel: "Цена в долларах США", swap: "Обмен", swapTitle: "Обмен WB на GRAM", soon: "Скоро", from: "Отдаёте", to: "Получаете", swapNote: "Обмен пока недоступен. Курс и дата не определены. WB — игровые очки без денежной стоимости.",
     tasksTitle: "ЗАДАНИЯ", inviteTitle: "ПРИГЛАСИ ДРУЗЕЙ", topTitle: "ЛУЧШИЕ ИГРОКИ",
     inviteText: "За каждого нового друга, завершившего первую добычу, вы получите ${REF_REWARD} очков",
     inviteCap: "Лимит друзей: ${REF_MAX}", allRefs: "Все приглашённые", goodRefs: "Успешные", seasonEnds: "ДО КОНЦА СЕЗОНА", seasonNote: "Топ-10 получают бонусные очки", winnersTitle: "Прошлый сезон: ", dayUnit: "д ", share: "Пригласить",
@@ -1034,6 +1050,37 @@ async function fetchBalance(wallet) {
   return toGram((await r.json()).balance);
 }
 
+// سعر GRAM بالدولار (للعرض برك، وما عندو حتى علاقة بنقاط WB)
+let price = null, change = "", pricedAt = 0;
+const dollars = (n) => "$" + n.toFixed(n > 0 && n < 10 ? 4 : 2);
+
+async function loadPrice(force) {
+  if (!force && Date.now() - pricedAt < 60000) return;
+  pricedAt = Date.now();
+  try {
+    const r = await fetch("https://tonapi.io/v2/rates?tokens=ton&currencies=usd");
+    if (!r.ok) throw 0;
+    const rate = (await r.json()).rates.TON;
+    if (!(rate.prices.USD > 0)) throw 0;
+    price = rate.prices.USD;
+    change = String((rate.diff_24h || {}).USD || "");
+  } catch (e) {
+    price = false;
+    change = "";
+    pricedAt = 0;
+  }
+  drawPrice();
+}
+
+function drawPrice() {
+  $("gramPrice").textContent = price === null ? "..." : price === false ? "—" : dollars(price);
+  $("gramChange").textContent = change ? change + " 24h" : "";
+  const down = change.startsWith("-") || change.charCodeAt(0) === 8722;
+  $("gramChange").className = down ? "down" : "up";
+  const have = typeof gram === "string" && price;
+  $("gramUsd").textContent = have ? "≈ $" + (Number(gram) * price).toFixed(2) : "";
+}
+
 async function loadBalance(force) {
   if (!raw || (!force && Date.now() - askedAt < 15000)) return;
   askedAt = Date.now();
@@ -1060,6 +1107,7 @@ function drawPurse() {
   $("swapConnect").textContent = T().connect;
   $("gramBalance").textContent = gram === null ? "..." : gram === false ? "—" : gram;
   $("balanceError").hidden = gram !== false;
+  drawPrice();
 }
 
 function drawWallet() {
@@ -1475,7 +1523,7 @@ document.querySelectorAll("nav button").forEach((b) => {
     b.classList.add("on");
     $(b.dataset.page).classList.add("on");
     document.body.dataset.page = b.dataset.page;
-    if (b.dataset.page === "swap") loadBalance();
+    if (b.dataset.page === "swap") { loadPrice(); loadBalance(); }
     call(b.dataset.page === "top" ? "top" : undefined);
   };
 });
@@ -1500,7 +1548,7 @@ async function copyLink() {
 $("copy").onclick = copyLink;
 $("swapConnect").onclick = () => $("wallet").click();
 $("unlink").onclick = () => $("wallet").click();
-$("refresh").onclick = () => loadBalance(true);
+$("refresh").onclick = () => { loadPrice(true); loadBalance(true); };
 $("share").onclick = () => {
   if (link) app.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(T().shareText));
 };
