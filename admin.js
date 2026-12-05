@@ -20,7 +20,7 @@ const HELP = `🛠 Wolf Boss Admin
 /broadcast النص : تحضير إعلان
 /send تأكيد الإرسال
 /cancel إلغاء الإعلان
-/reset تصفير كل النقاط (يطلب تأكيد)
+/reset تصفير كل WB (يطلب تأكيد)
 /ads 1234 تشغيل الإعلانات برقم الوحدة (/ads off للإيقاف)`;
 
 // ترجع true إذا كانت الرسالة أمر أدمن
@@ -48,13 +48,13 @@ export async function handleAdmin(env, tg, msg) {
       `SELECT COUNT(*) AS total, COALESCE(SUM(seen > ?), 0) AS active, COALESCE(SUM(started > 0), 0) AS digging,
        COALESCE(SUM(points), 0) AS points, COALESCE(SUM(banned), 0) AS banned FROM users`
     ).bind(now - 86400).first();
-    await reply(`👥 اللاعبين: ${s.total}\n🟢 نشيطين (24 ساعة): ${s.active}\n⛏ يحفرو: ${s.digging}\n💰 مجموع النقاط: ${s.points}\n⛔ محظورين: ${s.banned}`);
+    await reply(`👥 اللاعبين: ${s.total}\n🟢 نشيطين (24 ساعة): ${s.active}\n⛏ يحفرو: ${s.digging}\n💰 مجموع WB: ${s.points}\n⛔ محظورين: ${s.banned}`);
   }
 
   if (cmd === "/find") {
     const u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(id).first();
     await reply(u
-      ? `👤 ${u.name}\nID: ${u.id}\nالنقاط: ${u.points}\nالمستوى: ${u.lv}\nالحفر: ${u.cycles}\nالأصحاب: ${u.friends}\nدعاه: ${u.referrer ?? "-"}\nمحظور: ${u.banned ? "إيه" : "لا"}`
+      ? `👤 ${u.name}\nID: ${u.id}\nWB: ${u.points}\nالمستوى: ${u.lv}\nالحفر: ${u.cycles}\nالأصحاب: ${u.friends}\nدعاه: ${u.referrer ?? "-"}\nمحظور: ${u.banned ? "إيه" : "لا"}`
       : "ما لقيتش هاد اللاعب. اكتب: /find ID");
   }
 
@@ -98,7 +98,7 @@ export async function handleAdmin(env, tg, msg) {
   if (cmd === "/reset") {
     if ((text.split(/\s+/)[1] || "").toLowerCase() !== "confirm") {
       const s = await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(points), 0) AS points FROM users").first();
-      await reply(`⚠️ تصفير ${s.total} لاعب (${s.points} نقطة)\n\nيتمسح: النقاط، المستويات، المهام، الحفر الجاري، التسجيل اليومي، العجلة، عداد الإحالات الناجحة، فائزين الموسم الفايت\nيبقى: اللاعبين، من دعا من، المحظورين، تايمر الموسم\n\nللتأكيد ابعث: /reset confirm`);
+      await reply(`⚠️ تصفير ${s.total} لاعب (${s.points} WB)\n\nيتمسح: WB، المستويات، المهام، الحفر الجاري، التسجيل اليومي، العجلة، عداد الإحالات الناجحة، فائزين الموسم الفايت\nيبقى: اللاعبين، من دعا من، المحظورين، تايمر الموسم\n\nللتأكيد ابعث: /reset confirm`);
     } else {
       // نسخة احتياطية قبل التصفير (كل مرة جدول جديد، ما نكتبوش فوق القديم)
       const backup = `users_backup_${Date.now()}`;
@@ -108,7 +108,7 @@ export async function handleAdmin(env, tg, msg) {
           daily = 0, streak = 0, spun = 0, done = 0, friends = 0, ref_paid = 0, ad_at = 0, ad_day = 0, ad_count = 0`),
         env.DB.prepare("DELETE FROM settings WHERE key = 'winners'"),
       ]);
-      await reply(`✅ تصفرت كل النقاط. النسخة الاحتياطية: ${backup}`);
+      await reply(`✅ تصفرت كل WB. النسخة الاحتياطية: ${backup}`);
     }
   }
 
@@ -161,7 +161,7 @@ export async function runCron(env, tg, wait, reward) {
   for (const u of due.results) {
     const result = await send(env, tg, {
       chat_id: u.id,
-      text: `🐺 Your dig is complete! Claim your ${reward} points.`,
+      text: `🐺 Your dig is complete! Claim your ${reward} WB.`,
       reply_markup: markup,
     });
     if (result === "retry") failed.push(u.id);
