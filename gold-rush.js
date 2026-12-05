@@ -4,12 +4,12 @@ const target=l=>300+150*(l-1);
 const pick=l=>{const r=random(),p=Math.min(.42,.1+.025*(l-1));return r<p?4:r<p+.09?3:r<p+.43?1:r<.92?2:0};
 const board=l=>Array.from({length:9},()=>pick(l));
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
-export const tileInterval=l=>Math.max(420,800-40*(l-1));
+export const tileInterval=l=>Math.max(1000,1800-80*(l-1));
 export function tileAt(seed,tick,i,l){let x=(seed^Math.imul(tick+1,0x9e3779b1)^Math.imul(i+1,0x85ebca6b))>>>0;x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);const r=((x^(x>>>16))>>>0)/4294967296,p=Math.min(.42,.1+.025*(l-1));return r<p?4:r<p+.09?3:r<p+.43?1:r<.92?2:0;}
 const fresh=()=>({seed:seed(),epoch:Date.now(),level:1,lives:3,score:0,streak:0,tiles:board(1),lockUntil:0,last:0});
 export function move(s,i,now,tick){
  if(s.ready||!Number.isInteger(i)||i<0||i>8||s.lockUntil||now-s.last<150)return null;
- const current=Math.floor((now-s.epoch+i*83)/tileInterval(s.level));if(!Number.isInteger(tick)||tick<current-1||tick>current||tick<0)return null;const t=tileAt(s.seed,tick,i,s.level);if(!t)return null;s.used??=Array(9).fill(-1);if(tick<=s.used[i])return null;s.used[i]=tick;
+ const current=Math.floor((now-s.epoch+i*190)/tileInterval(s.level));if(!Number.isInteger(tick)||tick<current-1||tick>current||tick<0)return null;const t=tileAt(s.seed,tick,i,s.level);if(!t)return null;s.used??=Array(9).fill(-1);if(tick<=s.used[i])return null;s.used[i]=tick;
  s.last=now;
  if(t===4){s.lives--;s.streak=0;}
  else if(t===2){s.score=Math.max(0,s.score-5);s.streak=0;}
