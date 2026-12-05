@@ -148,7 +148,7 @@ async function send(env, tg, body) {
 export async function runCron(env, tg, wait, reward) {
   const origin = await getSetting(env, "origin");
   if (!origin) return;
-  const markup = { inline_keyboard: [[{ text: "🎮 Play", web_app: { url: origin } }]] };
+  const markup = { inline_keyboard: [[{ text: "🎮 Play", web_app: { url: "https://wolfboss.dpdns.org" } }]] };
   const now = Math.floor(Date.now() / 1000);
 
   // إشعار "الحفر كمل" مرة وحدة لكل دورة
