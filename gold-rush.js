@@ -20,6 +20,11 @@ export function move(s,i,now,tick){
  else if(s.score>=target(s.level)){s.level++;s.seed=seed();s.epoch=now;s.score=0;s.streak=0;s.tiles=board(s.level);}
  return {state:s,reward};
 }
+export async function resetGoldTest(env,id,test){
+ if(!env.ADMIN_ID||String(id)!==String(env.ADMIN_ID).trim())throw Error("Forbidden");
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS gold_rush (id INTEGER PRIMARY KEY, version INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL)").run();
+ const s={...fresh(),test};await env.DB.prepare("INSERT INTO gold_rush(id,state) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,version=gold_rush.version+1").bind(id,JSON.stringify(s)).run();
+}
 export async function goldRush(env,id,body){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS gold_rush (id INTEGER PRIMARY KEY, version INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL)").run();
  await env.DB.prepare("INSERT OR IGNORE INTO gold_rush(id,state) VALUES (?,?)").bind(id,JSON.stringify(fresh())).run();
@@ -29,8 +34,9 @@ export async function goldRush(env,id,body){
  if(body.action==="goldState")return Response.json({state:s,version:row.version,now});
  if(body.version!==row.version)return Response.json({error:"stale",state:s,version:row.version,now},{status:409});
  let result;
- if(body.action==="goldStart"&&s.lockUntil&&now>=s.lockUntil)result={state:fresh(),reward:0};
+ if(body.action==="goldStart"&&s.lockUntil&&now>=s.lockUntil)result={state:{...fresh(),test:s.test===true},reward:0};
  else if(body.action==="goldHit")result=move(s,body.index,now,body.tick);
+ if(result&&s.test===true){result.reward=0;result.state.test=true;}
  if(!result)return Response.json({error:"invalid move",state:s,version:row.version,now},{status:409});
  // D1 batch is atomic; credit only if the preceding guarded update succeeded.
  const writes=await env.DB.batch([
