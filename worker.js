@@ -110,11 +110,13 @@ const COLUMNS = [
   "season_base INTEGER DEFAULT 0", // نقاط اللاعب في بداية الموسم
   "photo TEXT", // رابط صورة تلقرام باش تبان في الترتيب
   "ad_at INTEGER DEFAULT 0", "ad_day INTEGER DEFAULT 0", "ad_count INTEGER DEFAULT 0",
+  "ad_bonus_day INTEGER DEFAULT 0",
 ];
 
 // إعلانات المكافأة: نقاط قليلة وبحد يومي
 const AD_REWARD = 5;
 const AD_LIMIT = 10;
+const AD_BONUS = 20;
 const AD_MIN = 5;    // أقل مدة بالثواني بين بداية الإعلان والمكافأة
 const AD_MAX = 600;  // بعدها المحاولة تتلغى
 
@@ -278,6 +280,10 @@ export default {
           `UPDATE users SET points = points + ?1, ad_count = (CASE WHEN ad_day = ?2 THEN ad_count + 1 ELSE 1 END), ad_day = ?2, ad_at = 0
            WHERE id = ?3 AND ad_at > 0 AND ad_at <= ?4 AND ad_at >= ?5 AND (ad_day < ?2 OR ad_count < ?6)`
         ).bind(AD_REWARD, today(), user.id, now - AD_MIN, now - AD_MAX, AD_LIMIT).run();
+      } else if (action === "adBonus" && adBlock) {
+        const day = today();
+        await env.DB.prepare("UPDATE users SET points = points + ?1, ad_bonus_day = ?2 WHERE id = ?3 AND ad_day = ?2 AND ad_count >= ?4 AND COALESCE(ad_bonus_day, 0) < ?2")
+          .bind(AD_BONUS, day, user.id, AD_LIMIT).run();
       } else if (action === "group") {
         // البوت لازم يكون أدمين في القروب باش يتأكد
         const res = await (await tg(env, "getChatMember", { chat_id: "@" + GROUP, user_id: user.id })).json();
@@ -297,7 +303,7 @@ export default {
       }
 
       const read = () => env.DB.prepare(
-        "SELECT name, points, started, friends, cycles, daily, done, lv, streak, spun, ad_day, ad_count FROM users WHERE id = ?"
+        "SELECT name, points, started, friends, cycles, daily, done, lv, streak, spun, ad_day, ad_count, ad_bonus_day FROM users WHERE id = ?"
       ).bind(user.id).first();
       let row = await read();
       // جائزة المستوى تتعطى مرة وحدة لكل مستوى
@@ -321,6 +327,7 @@ export default {
         left: AD_LIMIT - (row.ad_day === today() ? row.ad_count : 0),
       };
       const tasks = [
+        ...(adBlock ? [{ id: "adBonus", reward: AD_BONUS, goal: AD_LIMIT, have: Math.min(AD_LIMIT, row.ad_day === today() ? row.ad_count : 0), done: row.ad_bonus_day === today() }] : []),
         { id: "group", reward: GROUP_REWARD, have: 1, goal: 1, done: (row.done & GROUP_BIT) !== 0, url: "https://t.me/" + GROUP },
         ...Object.entries(TASKS).map(([id, t]) => ({
           id, reward: t.reward, goal: t.goal,
@@ -1065,6 +1072,7 @@ function buzz(kind) {
 }
 const $ = (id) => document.getElementById(id);
 const ICONS = {
+  adBonus: "M3 5h18v12H3zM10 8l5 3-5 3zM8 21h8",
   group: "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21q1-7 7-7t7 7M17 4q4 3 0 7M19 14q3 2 3 7",
   mine5: "M14 4q5 0 7 6M14 4Q8 4 5 9M14 4l-1 4L4 20",
   friends3: "M10 11a4 4 0 100-8 4 4 0 000 8zM3 21q1-7 7-7 3 0 5 2M18 14v6M15 17h6",
@@ -1082,7 +1090,7 @@ const TEXT = {
     shareText: "Come play Wolf Boss with me 🐺", points: " points", claim: "Claim", rank: "Your rank: ",
     start: "Start digging", collect: "Claim ${REWARD} points", ready: "The boss is ready",
     digging: "The wolf is digging...", finished: "Digging complete!", error: "Something went wrong. Reopen the game from the bot",
-    task: { group: "Join our group", daily: "Daily reward", mine5: "Finish 5 digs", friends3: "Bring 3 active friends" },
+    task: { adBonus: "Watch 10 ads daily", group: "Join our group", daily: "Daily reward", mine5: "Finish 5 digs", friends3: "Bring 3 active friends" },
   },
   ar: {
     welcome: "مرحبا بك في القطيع", f1: "احفر واجمع النقاط", f2: "مكافآت يومية", f3: "عجلة الحظ", checkin: "تسجيل الدخول اليومي", streak: "أيام متتالية: ", day: "اليوم ", checkBtn: "سجل دخولك", checkDone: "عد غدا", wheelTitle: "عجلة الحظ", wheelNote: "لفة مجانية كل يوم", spinBtn: "أدر العجلة", won: "ربحت ", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
@@ -1094,7 +1102,7 @@ const TEXT = {
     shareText: "تعال العب معي Wolf Boss 🐺", points: " نقطة", claim: "استلم", rank: "ترتيبك: ",
     start: "ابدأ الحفر", collect: "استلم ${REWARD} نقاط", ready: "الزعيم جاهز",
     digging: "الذئب يحفر...", finished: "اكتمل الحفر!", error: "حدث خطأ، أعد فتح اللعبة من البوت",
-    task: { group: "انضم إلى مجموعتنا", daily: "المكافأة اليومية", mine5: "أكمل الحفر 5 مرات", friends3: "ادع 3 أصدقاء نشطين" },
+    task: { adBonus: "شاهد 10 إعلانات يوميا", group: "انضم إلى مجموعتنا", daily: "المكافأة اليومية", mine5: "أكمل الحفر 5 مرات", friends3: "ادع 3 أصدقاء نشطين" },
   },
   ru: {
     welcome: "Добро пожаловать в стаю", f1: "Копай и зарабатывай", f2: "Награды каждый день", f3: "Колесо удачи", checkin: "Ежедневный вход", streak: "Дней подряд: ", day: "День ", checkBtn: "Отметиться", checkDone: "Приходи завтра", wheelTitle: "Колесо удачи", wheelNote: "1 бесплатно в день", spinBtn: "Крутить", won: "Вы выиграли ", prize: "Бонус", levelUp: "НОВЫЙ УРОВЕНЬ! ", join: "Вступить", maxed: "Макс. уровень", notJoined: "Сначала вступите в группу", checkFailed: "Не удалось проверить. Попробуйте позже", connect: "Подключить Tonkeeper", disconnect: "Отключить кошелёк?", walletWait: "Кошелёк загружается, повторите", level: "Уровень ", balance: "ОЧКИ", next: "До уровня", home: "Главная", tasks: "Задания", friends: "Друзья", top: "Рейтинг",
@@ -1106,7 +1114,7 @@ const TEXT = {
     shareText: "Заходи играть со мной в Wolf Boss 🐺", points: " очков", claim: "Забрать", rank: "Ваше место: ",
     start: "Начать добычу", collect: "Забрать ${REWARD} очков", ready: "Босс готов",
     digging: "Волк копает...", finished: "Добыча завершена!", error: "Ошибка. Откройте игру из бота ещё раз",
-    task: { group: "Вступи в нашу группу", daily: "Ежедневная награда", mine5: "Заверши 5 добыч", friends3: "Пригласи 3 активных друзей" },
+    task: { adBonus: "Смотри 10 реклам в день", group: "Вступи в нашу группу", daily: "Ежедневная награда", mine5: "Заверши 5 добыч", friends3: "Пригласи 3 активных друзей" },
   },
 };
 // الحفظ في المتصفح (ممكن ما يخدمش في بعض الحالات)
