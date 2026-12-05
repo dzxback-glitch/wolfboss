@@ -1426,22 +1426,46 @@ $("closeSheet").onclick = () => openSheet(false);
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) openSheet(false); };
 
 let adBusy = false;
-function loadAds() {
+let adLoadPromise = null;
+function loadAdAttempt() {
   if (typeof window.show_12429777 === "function") return Promise.resolve();
   return new Promise((done, fail) => {
     const script = document.createElement("script");
     script.src = "https://libtl.com/sdk.js";
     script.dataset.zone = "12429777";
     script.dataset.sdk = "show_12429777";
-    const timer = setTimeout(() => { script.remove(); fail(new Error("Ad SDK timeout")); }, 15000);
-    script.onload = () => {
+    script.async = true;
+    let settled = false;
+    let timer, poll;
+    function finish(error) {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
-      if (typeof window.show_12429777 === "function") done();
-      else { script.remove(); fail(new Error("Ad SDK unavailable")); }
-    };
-    script.onerror = () => { clearTimeout(timer); script.remove(); fail(new Error("Ad SDK failed")); };
+      clearInterval(poll);
+      script.onload = script.onerror = null;
+      if (error) { script.remove(); fail(error); }
+      else done();
+    }
+    function check() {
+      if (typeof window.show_12429777 === "function") finish();
+    }
+    timer = setTimeout(() => finish(new Error("Ad SDK timeout")), 30000);
+    poll = setInterval(check, 200);
+    script.onload = check;
+    script.onerror = () => finish(new Error("Ad SDK failed"));
     document.head.append(script);
+    check();
   });
+}
+function loadAds() {
+  if (typeof window.show_12429777 === "function") return Promise.resolve();
+  if (!adLoadPromise) {
+    adLoadPromise = loadAdAttempt().catch(async () => {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      return loadAdAttempt();
+    }).finally(() => { adLoadPromise = null; });
+  }
+  return adLoadPromise;
 }
 
 function drawAds() {
