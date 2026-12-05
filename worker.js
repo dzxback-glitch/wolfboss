@@ -2,6 +2,7 @@
 // المطلوب: Secret اسمو BOT_TOKEN و D1 binding اسمو DB
 
 import { handleAdmin, runCron, setSetting } from "./admin.js";
+import { goldRush } from "./gold-rush.js";
 
 const APP_ORIGIN = "https://wolfboss.dpdns.org";
 const WAIT = 8 * 60 * 60; // مدة الحفر بالثواني
@@ -244,6 +245,7 @@ export default {
       const me = await env.DB.prepare("UPDATE users SET seen = ?, photo = ? WHERE id = ? AND banned = 0").bind(now, photo, user.id).run();
       if (!me.meta.changes) return new Response("banned", { status: 403 });
 
+      if (["goldState","goldStart","goldHit"].includes(action)) return goldRush(env,user.id,body);
       let notice = "", levelUp = null, spin = null;
       // رقم الوحدة الإعلانية يحطو الأدمن بالأمر /ads
       const adBlock = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'ads'").first())?.value || "";
