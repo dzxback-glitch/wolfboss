@@ -743,7 +743,7 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 .token{flex:none;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:30px;background:#ffffff0d;font-weight:600}
 .token i{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-style:normal;font-size:11px;font-weight:700}
 .token .wb{background:linear-gradient(135deg,#f7dc93,#b8862c);color:#1a1205}
-.token .gram{background:linear-gradient(135deg,#8fb0d8,#2d5078);color:#04101f;font-size:14px}
+.token .gram{padding:0;background:transparent;color:inherit;border-radius:0}.token .gram svg{display:block;width:28px;height:28px}
 .arrow{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:38px;height:38px;margin:-12px auto;border-radius:50%;background:#000;border:1px solid #ffffff1f}
 .arrow svg{width:18px;height:18px;fill:none;stroke:var(--ivory);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #swap .cta{width:100%;margin-top:14px;min-height:52px;text-transform:uppercase;letter-spacing:2px}
@@ -797,7 +797,7 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 .price{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;margin:0 0 10px}
 .price .grow{flex:1;min-width:0}
 .price .grow small,.cost small{display:block;font-size:11px}
-.coinG{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;font-style:normal;font-size:20px;font-weight:700;color:#04101f;background:linear-gradient(135deg,#bcd4f0,#3f6ea6);box-shadow:0 0 14px #8fb0d855}
+.coinG{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;background:transparent;box-shadow:none}.coinG svg{display:block;width:100%;height:100%}
 .cost{text-align:right}
 .cost>bdi{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .up{color:#7fd8a8}
@@ -914,7 +914,7 @@ body[data-page=home] #fab{bottom:calc(190px + env(safe-area-inset-bottom))}
 <section class="page" id="swap">
   <h3 data-t="swap"></h3>
   <div class="card price">
-    <i class="coinG">G</i>
+    <span class="coinG"><svg viewBox="0 0 64 64" role="img" aria-label="GRAM"><path fill="#30A1F5" d="M32 3 59 22 48 59H16L5 22Z"/><path fill="#fff" d="M32 14 37.2 26.8 50 32 37.2 37.2 32 50 26.8 37.2 14 32 26.8 26.8Z"/></svg></span>
     <div class="grow"><b>GRAM</b><small data-t="priceLabel"></small></div>
     <div class="cost"><bdi id="gramPrice">...</bdi><small><bdi id="gramChange"></bdi></small></div>
   </div>
@@ -926,7 +926,7 @@ body[data-page=home] #fab{bottom:calc(190px + env(safe-area-inset-bottom))}
     </div>
     <div id="purseOn" hidden>
       <small data-t="gramBalance"></small>
-      <div class="gramLine"><bdi id="gramBalance">...</bdi><span class="token"><i class="gram">G</i>GRAM</span></div>
+      <div class="gramLine"><bdi id="gramBalance">...</bdi><span class="token"><i class="gram"><svg viewBox="0 0 64 64" role="img" aria-label="GRAM"><path fill="#30A1F5" d="M32 3 59 22 48 59H16L5 22Z"/><path fill="#fff" d="M32 14 37.2 26.8 50 32 37.2 37.2 32 50 26.8 37.2 14 32 26.8 26.8Z"/></svg></i>GRAM</span></div>
       <bdi id="gramUsd"></bdi>
       <small id="balanceError" data-t="balanceFail" hidden></small>
       <div class="purseActions"><button id="refresh" data-t="refresh"></button><button id="unlink" data-t="unlink"></button></div>
@@ -940,7 +940,7 @@ body[data-page=home] #fab{bottom:calc(190px + env(safe-area-inset-bottom))}
   <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
   <div class="box">
     <small data-t="to"></small>
-    <div class="amount"><bdi>—</bdi><span class="token"><i class="gram">G</i>GRAM</span></div>
+    <div class="amount"><bdi>—</bdi><span class="token"><i class="gram"><svg viewBox="0 0 64 64" role="img" aria-label="GRAM"><path fill="#30A1F5" d="M32 3 59 22 48 59H16L5 22Z"/><path fill="#fff" d="M32 14 37.2 26.8 50 32 37.2 37.2 32 50 26.8 37.2 14 32 26.8 26.8Z"/></svg></i>GRAM</span></div>
   </div>
   <button class="cta" disabled data-t="soon"></button>
   <p class="note" data-t="swapNote"></p>
