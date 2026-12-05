@@ -104,7 +104,14 @@ const COLUMNS = [
   "streak INTEGER DEFAULT 0", "spun INTEGER DEFAULT 0",
   "season_base INTEGER DEFAULT 0", // نقاط اللاعب في بداية الموسم
   "photo TEXT", // رابط صورة تلقرام باش تبان في الترتيب
+  "ad_at INTEGER DEFAULT 0", "ad_day INTEGER DEFAULT 0", "ad_count INTEGER DEFAULT 0",
 ];
+
+// إعلانات المكافأة: نقاط قليلة وبحد يومي
+const AD_REWARD = 5;
+const AD_LIMIT = 10;
+const AD_MIN = 5;    // أقل مدة بالثواني بين بداية الإعلان والمكافأة
+const AD_MAX = 600;  // بعدها المحاولة تتلغى
 
 async function migrate(env) {
   await env.DB.prepare(
@@ -224,6 +231,8 @@ export default {
       if (!me.meta.changes) return new Response("banned", { status: 403 });
 
       let notice = "", levelUp = null, spin = null;
+      // رقم الوحدة الإعلانية يحطو الأدمن بالأمر /ads
+      const adBlock = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'ads'").first())?.value || "";
       if (action === "mine") {
         // نحسبو المكافأة إذا كمل الوقت (مرة وحدة برك)
         const claim = await env.DB.prepare(
@@ -250,6 +259,14 @@ export default {
         const r = await env.DB.prepare("UPDATE users SET points = points + ?, spun = ? WHERE id = ? AND spun < ?")
           .bind(WHEEL[index], today(), user.id, today()).run();
         if (r.meta.changes) spin = { index, prize: WHEEL[index] };
+      } else if (action === "adStart" && adBlock) {
+        await env.DB.prepare("UPDATE users SET ad_at = ? WHERE id = ?").bind(now, user.id).run();
+      } else if (action === "adDone" && adBlock) {
+        // لازم تكون بداية مسجلة، ومرة وحدة لكل إعلان، وما تفوتش الحد اليومي
+        await env.DB.prepare(
+          `UPDATE users SET points = points + ?1, ad_count = (CASE WHEN ad_day = ?2 THEN ad_count + 1 ELSE 1 END), ad_day = ?2, ad_at = 0
+           WHERE id = ?3 AND ad_at > 0 AND ad_at <= ?4 AND ad_at >= ?5 AND (ad_day < ?2 OR ad_count < ?6)`
+        ).bind(AD_REWARD, today(), user.id, now - AD_MIN, now - AD_MAX, AD_LIMIT).run();
       } else if (action === "group") {
         // البوت لازم يكون أدمين في القروب باش يتأكد
         const res = await (await tg(env, "getChatMember", { chat_id: "@" + GROUP, user_id: user.id })).json();
@@ -269,7 +286,7 @@ export default {
       }
 
       const read = () => env.DB.prepare(
-        "SELECT name, points, started, friends, cycles, daily, done, lv, streak, spun FROM users WHERE id = ?"
+        "SELECT name, points, started, friends, cycles, daily, done, lv, streak, spun, ad_day, ad_count FROM users WHERE id = ?"
       ).bind(user.id).first();
       let row = await read();
       // جائزة المستوى تتعطى مرة وحدة لكل مستوى
@@ -287,6 +304,10 @@ export default {
         done: claimed ? row.streak || 1 : row.daily === today() - 1 ? row.streak % 7 : 0,
       };
       const wheel = { ready: row.spun < today(), prizes: WHEEL };
+      const ads = {
+        block: adBlock, reward: AD_REWARD, limit: AD_LIMIT,
+        left: AD_LIMIT - (row.ad_day === today() ? row.ad_count : 0),
+      };
       const tasks = [
         { id: "group", reward: GROUP_REWARD, have: 1, goal: 1, done: (row.done & GROUP_BIT) !== 0, url: "https://t.me/" + GROUP },
         ...Object.entries(TASKS).map(([id, t]) => ({
@@ -320,7 +341,7 @@ export default {
 
       return Response.json({
         name: row.name, points: row.points, started: row.started, left,
-        friends: row.friends, invited, season, tasks, daily, wheel, spin, top, rank, notice, levelUp,
+        friends: row.friends, invited, season, tasks, ads, daily, wheel, spin, top, rank, notice, levelUp,
         level: row.lv,
         from: need(row.lv),
         to: row.lv < MAX_LEVEL ? need(row.lv + 1) : 0,
@@ -782,9 +803,49 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 .up{color:#7fd8a8}
 .down{color:#d9646d}
 #gramUsd{display:block;text-align:left;color:#9aa2b1;font-size:14px}
+/* الزر العائم والنافذة */
+#fab{position:fixed;z-index:6;right:max(12px,calc(50% - 228px));bottom:calc(76px + env(safe-area-inset-bottom));width:54px;min-width:0;height:54px;min-height:0;padding:0;border-radius:50%;display:none;align-items:center;justify-content:center;background:linear-gradient(145deg,#f7dc93,#c99a35);border:0;color:#1a1205;box-shadow:0 8px 22px #000,0 0 18px #d9b45a66}
+body[data-page=home] #fab,body[data-page=tasks] #fab{display:flex}
+body[data-page=home] #fab{bottom:calc(190px + env(safe-area-inset-bottom))}
+@media (max-height:600px){body[data-page=home] #fab{bottom:calc(160px + env(safe-area-inset-bottom));width:46px;height:46px}}
+#fab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dot{position:absolute;top:2px;right:2px;width:13px;height:13px;border-radius:50%;background:var(--red);border:2px solid #000}
+#dot[hidden]{display:none}
+#sheet{position:fixed;z-index:7;inset:0;display:flex;align-items:flex-end;justify-content:center;background:#000c}
+#sheet[hidden]{display:none}
+.panel{width:100%;max-width:480px;max-height:88%;overflow-y:auto;padding:0 12px calc(14px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:var(--rim) top/100% 1px no-repeat,#050507;animation:slide .28s ease-out}
+@keyframes slide{from{transform:translateY(40px);opacity:0}}
+.sheetHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:10px 0 6px;background:#050507}
+.sheetHead h3{margin:0}
+#closeSheet{width:36px;min-width:0;height:36px;min-height:0;padding:0;border-radius:50%;background:#ffffff0d;border:0;box-shadow:none;color:var(--ivory)}
+#toast{z-index:12;pointer-events:none}
+/* الإعلانات */
+.ads{display:flex;align-items:center;gap:10px;padding:12px 10px;text-align:left}
+.ads .grow{flex:1;min-width:0;font-size:13px}
+.ads small{display:block;color:#d9b45a}
+#adBtn{flex:none;width:auto;min-width:70px;min-height:38px;padding:8px 12px;border-radius:20px;font-size:12px;font-weight:700;background:var(--ivory);border:0;box-shadow:none;color:#0a0a0c}
+#adBtn:disabled{background:#ffffff0d;color:#8b919d}
+#tasks{padding-bottom:70px}
+@media (prefers-reduced-motion:reduce){.panel{animation:none}}
 </style>
 </head>
 <body data-page="home">
+<button id="fab" aria-label="Daily rewards"><svg viewBox="0 0 24 24"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C9 7 7 6 7 4.500C7 2 11 2 12 7C13 2 17 2 17 4.500C17 6 15 7 12 7"/></svg><i id="dot" hidden></i></button>
+<div id="sheet" hidden>
+  <div class="panel">
+    <div class="sheetHead"><h3 data-t="gifts"></h3><button id="closeSheet" aria-label="Close">✕</button></div>
+  <div class="card">
+    <div class="head"><b data-t="checkin"></b><small id="streakText"></small></div>
+    <div id="week"></div>
+    <button id="checkBtn" class="cta"></button>
+  </div>
+  <div class="card">
+    <div class="head"><b data-t="wheelTitle"></b><small data-t="wheelNote"></small></div>
+    <div class="wheelBox"><i class="pointer"></i><div id="wheel"></div><span class="hub">WB</span></div>
+    <button id="spinBtn" class="cta"></button>
+  </div>
+  </div>
+</div>
 <div id="toast" role="status"></div>
 <div id="splash" role="status">
   <div class="emblem"><i class="ring"></i><div id="art"></div></div>
@@ -842,15 +903,10 @@ nav button.on::before{content:"";position:absolute;top:0;left:50%;width:26px;hei
 </section>
 
 <section class="page" id="tasks">
-  <div class="card">
-    <div class="head"><b data-t="checkin"></b><small id="streakText"></small></div>
-    <div id="week"></div>
-    <button id="checkBtn" class="cta"></button>
-  </div>
-  <div class="card">
-    <div class="head"><b data-t="wheelTitle"></b><small data-t="wheelNote"></small></div>
-    <div class="wheelBox"><i class="pointer"></i><div id="wheel"></div><span class="hub">WB</span></div>
-    <button id="spinBtn" class="cta"></button>
+  <div class="card ads">
+    <i class="taskIcon"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3zM10 8l5 3-5 3zM8 21h8"/></svg></i>
+    <div class="grow"><b data-t="adTitle"></b><small id="adText"></small></div>
+    <button id="adBtn" disabled></button>
   </div>
   <h3 data-t="tasksTitle"></h3><div id="taskList"></div>
 </section>
@@ -957,7 +1013,7 @@ const TEXT = {
   en: {
     welcome: "Welcome to the pack", f1: "Dig & earn points", f2: "Daily rewards", f3: "Lucky wheel", checkin: "Daily check-in", streak: "Streak: ", day: "Day ", checkBtn: "Check in", checkDone: "Come back tomorrow", wheelTitle: "Lucky wheel", wheelNote: "1 free spin a day", spinBtn: "Spin", won: "You won ", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect Tonkeeper", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
     copy: "Copy", copied: "Link copied", copyFailed: "Could not copy the link", step1: "Send your link to a friend", step2: "Your friend finishes a first dig", step3: "You get ${REF_REWARD} points", purse: "Your wallet", purseHint: "Connect Tonkeeper to see your GRAM balance. View only: nothing is signed or sent.", gramBalance: "Wallet balance", refresh: "Refresh", unlink: "Disconnect", balanceFail: "Could not load the balance. Try Refresh.",
-    priceLabel: "Price in US dollars", swap: "Swap", swapTitle: "Swap WB to GRAM", soon: "Coming soon", from: "From", to: "To", swapNote: "Swap is not available yet. No rate or date has been set. WB are in-game points with no cash value.",
+    priceLabel: "Price in US dollars", gifts: "Daily rewards", adTitle: "Watch an ad", adSoon: "Ads are coming soon", watch: "Watch", adFail: "No ad right now, or it was not finished", swap: "Swap", swapTitle: "Swap WB to GRAM", soon: "Coming soon", from: "From", to: "To", swapNote: "Swap is not available yet. No rate or date has been set. WB are in-game points with no cash value.",
     tasksTitle: "MISSIONS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
     inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
     inviteCap: "Limit: ${REF_MAX} friends", allRefs: "All referrals", goodRefs: "Successful", seasonEnds: "SEASON ENDS IN", seasonNote: "Top 10 win bonus points", winnersTitle: "Last season: ", dayUnit: "d ", share: "Send invite",
@@ -969,7 +1025,7 @@ const TEXT = {
   ar: {
     welcome: "مرحبا بك في القطيع", f1: "احفر واجمع النقاط", f2: "مكافآت يومية", f3: "عجلة الحظ", checkin: "تسجيل الدخول اليومي", streak: "أيام متتالية: ", day: "اليوم ", checkBtn: "سجل دخولك", checkDone: "عد غدا", wheelTitle: "عجلة الحظ", wheelNote: "لفة مجانية كل يوم", spinBtn: "أدر العجلة", won: "ربحت ", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظة Tonkeeper", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
     copy: "نسخ", copied: "تم نسخ الرابط", copyFailed: "تعذر نسخ الرابط", step1: "أرسل رابطك إلى صديق", step2: "صديقك يكمل أول حفر", step3: "تحصل على ${REF_REWARD} نقطة", purse: "محفظتك", purseHint: "اربط Tonkeeper لترى رصيدك من GRAM. للعرض فقط: لا توقيع ولا إرسال.", gramBalance: "رصيد المحفظة", refresh: "تحديث", unlink: "فصل", balanceFail: "تعذر تحميل الرصيد. اضغط تحديث.",
-    priceLabel: "السعر بالدولار", swap: "التبديل", swapTitle: "تبديل WB إلى GRAM", soon: "قريبا", from: "من", to: "إلى", swapNote: "التبديل غير متاح حاليا، ولم يحدد أي سعر أو موعد. WB نقاط داخل اللعبة وليست لها قيمة مالية.",
+    priceLabel: "السعر بالدولار", gifts: "المكافآت اليومية", adTitle: "شاهد إعلانا", adSoon: "الإعلانات قريبا", watch: "شاهد", adFail: "لا يوجد إعلان الآن أو لم تكمله", swap: "التبديل", swapTitle: "تبديل WB إلى GRAM", soon: "قريبا", from: "من", to: "إلى", swapNote: "التبديل غير متاح حاليا، ولم يحدد أي سعر أو موعد. WB نقاط داخل اللعبة وليست لها قيمة مالية.",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
     inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
     inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", allRefs: "كل الإحالات", goodRefs: "الإحالات الناجحة", seasonEnds: "ينتهي الموسم خلال", seasonNote: "أول 10 يربحون نقاطا إضافية", winnersTitle: "الموسم السابق: ", dayUnit: "ي ", share: "إرسال الدعوة",
@@ -981,7 +1037,7 @@ const TEXT = {
   ru: {
     welcome: "Добро пожаловать в стаю", f1: "Копай и зарабатывай", f2: "Награды каждый день", f3: "Колесо удачи", checkin: "Ежедневный вход", streak: "Дней подряд: ", day: "День ", checkBtn: "Отметиться", checkDone: "Приходи завтра", wheelTitle: "Колесо удачи", wheelNote: "1 бесплатно в день", spinBtn: "Крутить", won: "Вы выиграли ", prize: "Бонус", levelUp: "НОВЫЙ УРОВЕНЬ! ", join: "Вступить", maxed: "Макс. уровень", notJoined: "Сначала вступите в группу", checkFailed: "Не удалось проверить. Попробуйте позже", connect: "Подключить Tonkeeper", disconnect: "Отключить кошелёк?", walletWait: "Кошелёк загружается, повторите", level: "Уровень ", balance: "ОЧКИ", next: "До уровня", home: "Главная", tasks: "Задания", friends: "Друзья", top: "Рейтинг",
     copy: "Копировать", copied: "Ссылка скопирована", copyFailed: "Не удалось скопировать", step1: "Отправьте ссылку другу", step2: "Друг завершает первую добычу", step3: "Вы получаете ${REF_REWARD} очков", purse: "Ваш кошелёк", purseHint: "Подключите Tonkeeper, чтобы видеть баланс GRAM. Только просмотр: ничего не подписывается и не отправляется.", gramBalance: "Баланс кошелька", refresh: "Обновить", unlink: "Отключить", balanceFail: "Не удалось загрузить баланс. Нажмите «Обновить».",
-    priceLabel: "Цена в долларах США", swap: "Обмен", swapTitle: "Обмен WB на GRAM", soon: "Скоро", from: "Отдаёте", to: "Получаете", swapNote: "Обмен пока недоступен. Курс и дата не определены. WB — игровые очки без денежной стоимости.",
+    priceLabel: "Цена в долларах США", gifts: "Ежедневные награды", adTitle: "Смотреть рекламу", adSoon: "Реклама скоро появится", watch: "Смотреть", adFail: "Сейчас нет рекламы или она не досмотрена", swap: "Обмен", swapTitle: "Обмен WB на GRAM", soon: "Скоро", from: "Отдаёте", to: "Получаете", swapNote: "Обмен пока недоступен. Курс и дата не определены. WB — игровые очки без денежной стоимости.",
     tasksTitle: "ЗАДАНИЯ", inviteTitle: "ПРИГЛАСИ ДРУЗЕЙ", topTitle: "ЛУЧШИЕ ИГРОКИ",
     inviteText: "За каждого нового друга, завершившего первую добычу, вы получите ${REF_REWARD} очков",
     inviteCap: "Лимит друзей: ${REF_MAX}", allRefs: "Все приглашённые", goodRefs: "Успешные", seasonEnds: "ДО КОНЦА СЕЗОНА", seasonNote: "Топ-10 получают бонусные очки", winnersTitle: "Прошлый сезон: ", dayUnit: "д ", share: "Пригласить",
@@ -1300,6 +1356,57 @@ function toast(text) {
 }
 
 let angle = 0;
+function openSheet(open) {
+  $("sheet").hidden = !open;
+}
+$("fab").onclick = () => openSheet(true);
+$("closeSheet").onclick = () => openSheet(false);
+$("sheet").onclick = (e) => { if (e.target === $("sheet")) openSheet(false); };
+
+let adBusy = false, adController = null, adBlockId = "";
+function loadAds() {
+  if (window.Adsgram) return Promise.resolve();
+  return new Promise((done, fail) => {
+    const script = document.createElement("script");
+    script.src = "https://sad.adsgram.ai/js/sad.min.js";
+    script.onload = done;
+    script.onerror = () => { script.remove(); fail(); };
+    document.head.append(script);
+  });
+}
+
+function drawAds() {
+  const a = data && data.ads;
+  if (!a) return;
+  const ready = !!a.block && a.left > 0;
+  $("adText").textContent = !a.block ? T().adSoon : "+" + a.reward + T().points + " | " + (a.limit - a.left) + "/" + a.limit;
+  $("adBtn").textContent = !a.block ? T().soon : adBusy ? "..." : a.left > 0 ? T().watch : "✓";
+  $("adBtn").disabled = !ready || adBusy;
+}
+
+async function watchAd() {
+  if (adBusy || !data || !data.ads.block || data.ads.left <= 0) return;
+  adBusy = true;
+  drawAds();
+  try {
+    await loadAds();
+    if (!adController || adBlockId !== data.ads.block) {
+      adBlockId = data.ads.block;
+      adController = window.Adsgram.init({ blockId: adBlockId });
+    }
+    await call("adStart");
+    if (ac) ac.suspend(); // الموسيقى تسكت وقت الإعلان
+    await adController.show(); // تكمل غير إذا تفرج اللاعب الإعلان للآخر
+    await call("adDone");
+  } catch (e) {
+    toast(T().adFail);
+  }
+  if (ac && !muted) ac.resume();
+  adBusy = false;
+  drawAds();
+}
+$("adBtn").onclick = watchAd;
+
 function turnWheel(spin) {
   // المؤشر الفوق: ندورو حتى توقف خانة الجائزة تحتو
   angle = Math.ceil(angle / 360) * 360 + 360 * 5 + (360 - (spin.index * 45 + 22.5));
@@ -1426,6 +1533,8 @@ function render(d) {
   }
   $("spinBtn").textContent = d.wheel.ready ? T().spinBtn : T().checkDone;
   $("spinBtn").disabled = !d.wheel.ready;
+  $("dot").hidden = d.daily.claimed && !d.wheel.ready;
+  drawAds();
 
   $("taskList").replaceChildren(...d.tasks.map((t) => {
     const row = el("div", "card row");

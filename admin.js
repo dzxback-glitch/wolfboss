@@ -20,7 +20,8 @@ const HELP = `🛠 Wolf Boss Admin
 /broadcast النص : تحضير إعلان
 /send تأكيد الإرسال
 /cancel إلغاء الإعلان
-/reset تصفير كل النقاط (يطلب تأكيد)`;
+/reset تصفير كل النقاط (يطلب تأكيد)
+/ads 1234 تشغيل الإعلانات برقم الوحدة (/ads off للإيقاف)`;
 
 // ترجع true إذا كانت الرسالة أمر أدمن
 export async function handleAdmin(env, tg, msg) {
@@ -32,7 +33,7 @@ export async function handleAdmin(env, tg, msg) {
     await reply(`ID: ${msg.from.id}`);
     return true;
   }
-  const commands = ["/admin", "/stats", "/find", "/inviters", "/ban", "/unban", "/broadcast", "/send", "/cancel", "/reset"];
+  const commands = ["/admin", "/stats", "/find", "/inviters", "/ban", "/unban", "/broadcast", "/send", "/cancel", "/reset", "/ads"];
   if (!commands.includes(cmd)) return false;
   // غير الأدمن: ما نردو بوالو
   if (!env.ADMIN_ID || String(msg.from.id) !== String(env.ADMIN_ID).trim()) return true;
@@ -104,10 +105,24 @@ export async function handleAdmin(env, tg, msg) {
       await env.DB.batch([
         env.DB.prepare(`CREATE TABLE ${backup} AS SELECT * FROM users`),
         env.DB.prepare(`UPDATE users SET points = 0, season_base = 0, lv = 1, started = 0, notified = 0, cycles = 0,
-          daily = 0, streak = 0, spun = 0, done = 0, friends = 0, ref_paid = 0`),
+          daily = 0, streak = 0, spun = 0, done = 0, friends = 0, ref_paid = 0, ad_at = 0, ad_day = 0, ad_count = 0`),
         env.DB.prepare("DELETE FROM settings WHERE key = 'winners'"),
       ]);
       await reply(`✅ تصفرت كل النقاط. النسخة الاحتياطية: ${backup}`);
+    }
+  }
+
+  if (cmd === "/ads") {
+    const value = (text.split(/\s+/)[1] || "").toLowerCase();
+    if (/^\d{1,12}$/.test(value)) {
+      await setSetting(env, "ads", value);
+      await reply(`✅ الإعلانات شغالة، رقم الوحدة: ${value}`);
+    } else if (value === "off") {
+      await env.DB.prepare("DELETE FROM settings WHERE key = 'ads'").run();
+      await reply("تم إيقاف الإعلانات");
+    } else {
+      const now = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'ads'").first())?.value;
+      await reply(`الإعلانات: ${now ? "شغالة (" + now + ")" : "موقفة"}\nللتشغيل: /ads رقم_الوحدة (أرقام برك، نوع Reward من AdsGram)\nللإيقاف: /ads off`);
     }
   }
 
