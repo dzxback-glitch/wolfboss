@@ -115,13 +115,14 @@ export async function handleAdmin(env, tg, msg) {
   if (cmd === "/ads") {
     const value = (text.split(/\s+/)[1] || "").toLowerCase();
     if (/^\d{1,12}$/.test(value)) {
-      await reply("الإعلانات موقفة مؤقتا حتى يتم تفعيل التحقق من المكافآت على الخادم.");
+      await setSetting(env, "ads", value);
+      await reply(`✅ الإعلانات شغالة، رقم الوحدة: ${value}`);
     } else if (value === "off") {
       await env.DB.prepare("DELETE FROM settings WHERE key = 'ads'").run();
       await reply("تم إيقاف الإعلانات");
     } else {
       const now = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'ads'").first())?.value;
-      await reply("الإعلانات موقفة مؤقتا لأسباب أمنية. /ads off لحذف إعداد الوحدة.");
+      await reply(`الإعلانات: ${now ? "شغالة (" + now + ")" : "موقفة"}\nللتشغيل: /ads رقم_الوحدة (أرقام برك، نوع Reward من AdsGram)\nللإيقاف: /ads off`);
     }
   }
 
