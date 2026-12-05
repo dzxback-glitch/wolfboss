@@ -896,6 +896,19 @@ body[data-page=home] #fab{bottom:calc(160px + env(safe-area-inset-bottom))}
  #wallet{width:44px}
  body[data-page=home] #fab{bottom:calc(140px + env(safe-area-inset-bottom))}
 }
+/* WB balance polish */
+.score{position:relative;min-width:0}
+.score #points{color:#f4d58a;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-shadow:0 2px 16px #d9b45a35}
+body[data-page=home] .score #points{font-size:clamp(32px,6.5vh,46px);line-height:1.08}
+.score .wb-unit{font-size:.45em;color:#c9a65c;vertical-align:middle;margin-inline-start:5px;letter-spacing:1px}
+.score small{color:#b6a784}
+.profile>.bar{height:6px;background:#ffffff12;box-shadow:inset 0 1px 3px #0008;overflow:hidden;border-radius:8px}
+body[data-page=home] .profile>.bar{width:76%;margin:7px auto 3px}
+.profile #fill{background:linear-gradient(90deg,#80602b,#d9b45a,#fff0bc);box-shadow:0 0 8px #d9b45a66;transition:width .85s cubic-bezier(.2,.8,.2,1)}
+.profile .badge{color:#f4d58a;border-color:#d9b45a55}
+.gain{font-variant-numeric:tabular-nums;letter-spacing:1px}
+@media(max-height:600px){body[data-page=home] .score #points{font-size:28px}body[data-page=home] .profile>.bar{display:block;height:4px;margin:4px auto 2px}}
+@media(prefers-reduced-motion:reduce){.profile #fill{transition:none}}
 </style>
 </head>
 <body data-page="home">
@@ -927,7 +940,7 @@ body[data-page=home] #fab{bottom:calc(160px + env(safe-area-inset-bottom))}
   <div class="who">
     <div class="avatar"><span id="initial">🐺</span><img id="photo" alt="" referrerpolicy="no-referrer" hidden></div>
     <div class="info"><div id="name">...</div><span class="badge" id="level"></span></div>
-    <div class="score"><div id="points" class="gold">0</div><small data-t="balance"></small></div>
+    <div class="score"><div class="gold"><span id="points">0</span><span class="wb-unit">WB</span></div><small data-t="balance"></small></div>
     <button class="tool" id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="cross" d="M16 9l5 6M21 9l-5 6"/></svg></button>
     <button class="tool" id="lang" aria-label="Language">EN</button>
   </div>
@@ -1528,23 +1541,27 @@ function turnWheel(spin) {
 }
 
 const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-let shown = null, counting = 0;
+let shown = null, counting = 0, displayed = 0;
 // العداد يطلع بالتدريج، وإذا زادو النقاط يطيرو عملات للعداد
 function showPoints(value) {
-  const from = shown;
+  const previous = shown;
+  if (previous === value) return;
+  const from = displayed;
   shown = value;
   cancelAnimationFrame(counting);
-  if (from === null || value <= from || still) {
+  if (previous === null || value <= previous || still) {
+    displayed = value;
     $("points").textContent = value;
     return;
   }
   buzz("success");
   rewardSound(0.75);
-  fly(value - from);
+  if (typeof $("points").animate === "function") fly(value - previous);
   const began = performance.now();
   const step = (now) => {
-    const k = Math.min(1, Math.max(0, (now - began - 450) / 700));
-    $("points").textContent = Math.round(from + (value - from) * k);
+    const k = Math.min(1, Math.max(0, (now - began - 250) / 850));
+    displayed = Math.round(from + (value - from) * (1 - Math.pow(1 - k, 3)));
+    $("points").textContent = displayed;
     if (k < 1) counting = requestAnimationFrame(step);
   };
   counting = requestAnimationFrame(step);
@@ -1566,7 +1583,7 @@ function fly(gain) {
   const tag = el("b", "gain", "+" + gain);
   document.body.append(tag);
   setTimeout(() => tag.remove(), 1300);
-  $("points").animate([{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 400, delay: 800 });
+  $("points").parentElement.animate([{ transform: "scale(1)", filter: "brightness(1)" }, { transform: "scale(1.12)", filter: "brightness(1.4)" }, { transform: "scale(1)", filter: "brightness(1)" }], { duration: 600, delay: 450, easing: "ease-out" });
 }
 
 document.addEventListener("click", (e) => {
