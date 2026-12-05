@@ -83,7 +83,7 @@ async function welcome(env, msg) {
     "",
     "The city belongs to the boss. Build your name.",
     "",
-    `⛏ <b>Dig</b> every ${WAIT / 3600} hours for ${REWARD} points`,
+    `⛏ <b>Dig</b> every ${WAIT / 3600} hours for ${REWARD} WB`,
     "🗓 <b>Check in</b> daily for bigger rewards",
     "🎡 <b>Spin</b> the free wheel once a day",
     "👥 <b>Invite</b> your crew and climb the ranking",
@@ -1002,7 +1002,7 @@ body[data-page=home] #lang{grid-column:5;grid-row:1}
   <div class="who">
     <div class="avatar profileEntry" id="profileEntry" role="button" tabindex="0" aria-label="Profile"><span id="initial">🐺</span><img id="photo" alt="" referrerpolicy="no-referrer" hidden></div>
     <div class="info"><div id="name">...</div><span class="badge" id="level"></span></div>
-    <div class="score"><div class="gold"><span id="points">0</span><span class="wb-unit">WB</span></div><small data-t="balance"></small></div>
+    <div class="score"><div class="gold"><span id="points">0</span><span class="wb-unit">WB</span></div><small data-t="balance" hidden></small></div>
     <button id="headerGram" aria-label="Wallet balance"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#30A1F5" d="M32 3 59 22 48 59H16L5 22Z"/><path fill="#fff" d="M32 14 37.2 26.8 50 32 37.2 37.2 32 50 26.8 37.2 14 32 26.8 26.8Z"/></svg><bdi id="headerGramValue">—</bdi><span>GRAM</span></button>
     <button class="tool" id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="cross" d="M16 9l5 6M21 9l-5 6"/></svg></button>
     <button class="tool" id="lang" aria-label="Language">EN</button>
@@ -1165,38 +1165,38 @@ let end = 0, mining = false, busy = false, link = "", data = null, failed = fals
 
 const TEXT = {
   en: {
-    welcome: "Welcome to the pack", f1: "Dig & earn points", f2: "Daily rewards", f3: "Lucky wheel", checkin: "Daily check-in", streak: "Streak: ", day: "Day ", checkBtn: "Check in", checkDone: "Come back tomorrow", wheelTitle: "Lucky wheel", wheelNote: "1 free spin a day", spinBtn: "Spin", won: "You won ", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect wallet", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "POINTS", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
-    copy: "Copy", copied: "Link copied", copyFailed: "Could not copy the link", step1: "Send your link to a friend", step2: "Your friend finishes a first dig", step3: "You get ${REF_REWARD} points", purse: "Your wallet", purseHint: "Connect wallet to see your GRAM balance. View only: nothing is signed or sent.", gramBalance: "Wallet balance", refresh: "Refresh", unlink: "Disconnect", balanceFail: "Could not load the balance. Try Refresh.",
-    priceLabel: "Price in US dollars", gifts: "Daily rewards", adTitle: "Watch an ad", adSoon: "Ads are coming soon", watch: "Watch", adFail: "No ad right now, or it was not finished", swap: "Swap", swapTitle: "Swap WB to GRAM", soon: "Coming soon", from: "From", to: "To", swapNote: "Swap is not available yet. No rate or date has been set. WB are in-game points with no cash value.",
+    welcome: "Welcome to the pack", f1: "Dig & earn WB", f2: "Daily rewards", f3: "Lucky wheel", checkin: "Daily check-in", streak: "Streak: ", day: "Day ", checkBtn: "Check in", checkDone: "Come back tomorrow", wheelTitle: "Lucky wheel", wheelNote: "1 free spin a day", spinBtn: "Spin", won: "You won ", prize: "Level reward", levelUp: "LEVEL UP! Level ", join: "Join", maxed: "Max level", notJoined: "Join the group first", checkFailed: "Could not check membership. Try later", connect: "Connect wallet", disconnect: "Disconnect wallet?", walletWait: "Wallet is loading, try again", enter: "Enter", level: "Level ", balance: "WB", next: "Next level", home: "Home", tasks: "Tasks", friends: "Friends", top: "Ranking",
+    copy: "Copy", copied: "Link copied", copyFailed: "Could not copy the link", step1: "Send your link to a friend", step2: "Your friend finishes a first dig", step3: "You get ${REF_REWARD} WB", purse: "Your wallet", purseHint: "Connect wallet to see your GRAM balance. View only: nothing is signed or sent.", gramBalance: "Wallet balance", refresh: "Refresh", unlink: "Disconnect", balanceFail: "Could not load the balance. Try Refresh.",
+    priceLabel: "Price in US dollars", gifts: "Daily rewards", adTitle: "Watch an ad", adSoon: "Ads are coming soon", watch: "Watch", adFail: "No ad right now, or it was not finished", swap: "Swap", swapTitle: "Swap WB to GRAM", soon: "Coming soon", from: "From", to: "To", swapNote: "Swap is not available yet. No rate or date has been set. WB are in-game units with no cash value.",
     tasksTitle: "MISSIONS", inviteTitle: "INVITE YOUR CREW", topTitle: "TOP PLAYERS",
-    inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} points",
-    inviteCap: "Limit: ${REF_MAX} friends", allRefs: "All referrals", goodRefs: "Successful", seasonEnds: "SEASON ENDS IN", seasonNote: "Top 10 win bonus points", winnersTitle: "Last season: ", dayUnit: "d ", share: "Send invite",
-    shareText: "Come play Wolf Boss with me 🐺", points: " points", claim: "Claim", rank: "Your rank: ",
-    start: "Start digging", collect: "Claim ${REWARD} points", ready: "The boss is ready",
+    inviteText: "Each new friend who finishes a first dig gives you ${REF_REWARD} WB",
+    inviteCap: "Limit: ${REF_MAX} friends", allRefs: "All referrals", goodRefs: "Successful", seasonEnds: "SEASON ENDS IN", seasonNote: "Top 10 win bonus WB", winnersTitle: "Last season: ", dayUnit: "d ", share: "Send invite",
+    shareText: "Come play Wolf Boss with me 🐺", points: " WB", claim: "Claim", rank: "Your rank: ",
+    start: "Start digging", collect: "Claim ${REWARD} WB", ready: "The boss is ready",
     digging: "The wolf is digging...", finished: "Digging complete!", error: "Something went wrong. Reopen the game from the bot",
     task: { adBonus: "Watch 10 ads daily", group: "Join our group", daily: "Daily reward", mine5: "Finish 5 digs", friends3: "Bring 3 active friends" },
   },
   ar: {
-    welcome: "مرحبا بك في القطيع", f1: "احفر واجمع النقاط", f2: "مكافآت يومية", f3: "عجلة الحظ", checkin: "تسجيل الدخول اليومي", streak: "أيام متتالية: ", day: "اليوم ", checkBtn: "سجل دخولك", checkDone: "عد غدا", wheelTitle: "عجلة الحظ", wheelNote: "لفة مجانية كل يوم", spinBtn: "أدر العجلة", won: "ربحت ", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظتك", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "النقاط", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
-    copy: "نسخ", copied: "تم نسخ الرابط", copyFailed: "تعذر نسخ الرابط", step1: "أرسل رابطك إلى صديق", step2: "صديقك يكمل أول حفر", step3: "تحصل على ${REF_REWARD} نقطة", purse: "محفظتك", purseHint: "اربط محفظتك لترى رصيدك من GRAM. للعرض فقط: لا توقيع ولا إرسال.", gramBalance: "رصيد المحفظة", refresh: "تحديث", unlink: "فصل", balanceFail: "تعذر تحميل الرصيد. اضغط تحديث.",
-    priceLabel: "السعر بالدولار", gifts: "المكافآت اليومية", adTitle: "شاهد إعلانا", adSoon: "الإعلانات قريبا", watch: "شاهد", adFail: "لا يوجد إعلان الآن أو لم تكمله", swap: "التبديل", swapTitle: "تبديل WB إلى GRAM", soon: "قريبا", from: "من", to: "إلى", swapNote: "التبديل غير متاح حاليا، ولم يحدد أي سعر أو موعد. WB نقاط داخل اللعبة وليست لها قيمة مالية.",
+    welcome: "مرحبا بك في القطيع", f1: "احفر واجمع WB", f2: "مكافآت يومية", f3: "عجلة الحظ", checkin: "تسجيل الدخول اليومي", streak: "أيام متتالية: ", day: "اليوم ", checkBtn: "سجل دخولك", checkDone: "عد غدا", wheelTitle: "عجلة الحظ", wheelNote: "لفة مجانية كل يوم", spinBtn: "أدر العجلة", won: "ربحت ", prize: "جائزة المستوى", levelUp: "مستوى جديد! ", join: "انضم", maxed: "أعلى مستوى", notJoined: "انضم إلى المجموعة أولا", checkFailed: "تعذر التحقق من العضوية، حاول لاحقا", connect: "اربط محفظتك", disconnect: "هل تريد فصل المحفظة؟", walletWait: "المحفظة قيد التحميل، أعد المحاولة", enter: "ادخل", level: "المستوى ", balance: "WB", next: "المستوى التالي", home: "الرئيسية", tasks: "المهام", friends: "الأصحاب", top: "الترتيب",
+    copy: "نسخ", copied: "تم نسخ الرابط", copyFailed: "تعذر نسخ الرابط", step1: "أرسل رابطك إلى صديق", step2: "صديقك يكمل أول حفر", step3: "تحصل على ${REF_REWARD} WB", purse: "محفظتك", purseHint: "اربط محفظتك لترى رصيدك من GRAM. للعرض فقط: لا توقيع ولا إرسال.", gramBalance: "رصيد المحفظة", refresh: "تحديث", unlink: "فصل", balanceFail: "تعذر تحميل الرصيد. اضغط تحديث.",
+    priceLabel: "السعر بالدولار", gifts: "المكافآت اليومية", adTitle: "شاهد إعلانا", adSoon: "الإعلانات قريبا", watch: "شاهد", adFail: "لا يوجد إعلان الآن أو لم تكمله", swap: "التبديل", swapTitle: "تبديل WB إلى GRAM", soon: "قريبا", from: "من", to: "إلى", swapNote: "التبديل غير متاح حاليا، ولم يحدد أي سعر أو موعد. WB WB داخل اللعبة وليست لها قيمة مالية.",
     tasksTitle: "المهام", inviteTitle: "ادع أصدقاءك", topTitle: "أفضل اللاعبين",
-    inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} نقطة",
-    inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", allRefs: "كل الإحالات", goodRefs: "الإحالات الناجحة", seasonEnds: "ينتهي الموسم خلال", seasonNote: "أول 10 يربحون نقاطا إضافية", winnersTitle: "الموسم السابق: ", dayUnit: "ي ", share: "إرسال الدعوة",
-    shareText: "تعال العب معي Wolf Boss 🐺", points: " نقطة", claim: "استلم", rank: "ترتيبك: ",
-    start: "ابدأ الحفر", collect: "استلم ${REWARD} نقاط", ready: "الزعيم جاهز",
+    inviteText: "كل صديق جديد يكمل أول حفر يمنحك ${REF_REWARD} WB",
+    inviteCap: "الحد الأقصى: ${REF_MAX} صديقا", allRefs: "كل الإحالات", goodRefs: "الإحالات الناجحة", seasonEnds: "ينتهي الموسم خلال", seasonNote: "أول 10 يربحون WBا إضافية", winnersTitle: "الموسم السابق: ", dayUnit: "ي ", share: "إرسال الدعوة",
+    shareText: "تعال العب معي Wolf Boss 🐺", points: " WB", claim: "استلم", rank: "ترتيبك: ",
+    start: "ابدأ الحفر", collect: "استلم ${REWARD} WB", ready: "الزعيم جاهز",
     digging: "الذئب يحفر...", finished: "اكتمل الحفر!", error: "حدث خطأ، أعد فتح اللعبة من البوت",
     task: { adBonus: "شاهد 10 إعلانات يوميا", group: "انضم إلى مجموعتنا", daily: "المكافأة اليومية", mine5: "أكمل الحفر 5 مرات", friends3: "ادع 3 أصدقاء نشطين" },
   },
   ru: {
-    welcome: "Добро пожаловать в стаю", f1: "Копай и зарабатывай", f2: "Награды каждый день", f3: "Колесо удачи", checkin: "Ежедневный вход", streak: "Дней подряд: ", day: "День ", checkBtn: "Отметиться", checkDone: "Приходи завтра", wheelTitle: "Колесо удачи", wheelNote: "1 бесплатно в день", spinBtn: "Крутить", won: "Вы выиграли ", prize: "Бонус", levelUp: "НОВЫЙ УРОВЕНЬ! ", join: "Вступить", maxed: "Макс. уровень", notJoined: "Сначала вступите в группу", checkFailed: "Не удалось проверить. Попробуйте позже", connect: "Подключить кошелёк", disconnect: "Отключить кошелёк?", walletWait: "Кошелёк загружается, повторите", level: "Уровень ", balance: "ОЧКИ", next: "До уровня", home: "Главная", tasks: "Задания", friends: "Друзья", top: "Рейтинг",
-    copy: "Копировать", copied: "Ссылка скопирована", copyFailed: "Не удалось скопировать", step1: "Отправьте ссылку другу", step2: "Друг завершает первую добычу", step3: "Вы получаете ${REF_REWARD} очков", purse: "Ваш кошелёк", purseHint: "Подключите кошелёк, чтобы видеть баланс GRAM. Только просмотр: ничего не подписывается и не отправляется.", gramBalance: "Баланс кошелька", refresh: "Обновить", unlink: "Отключить", balanceFail: "Не удалось загрузить баланс. Нажмите «Обновить».",
-    priceLabel: "Цена в долларах США", gifts: "Ежедневные награды", adTitle: "Смотреть рекламу", adSoon: "Реклама скоро появится", watch: "Смотреть", adFail: "Сейчас нет рекламы или она не досмотрена", swap: "Обмен", swapTitle: "Обмен WB на GRAM", soon: "Скоро", from: "Отдаёте", to: "Получаете", swapNote: "Обмен пока недоступен. Курс и дата не определены. WB — игровые очки без денежной стоимости.",
+    welcome: "Добро пожаловать в стаю", f1: "Копай и зарабатывай", f2: "Награды каждый день", f3: "Колесо удачи", checkin: "Ежедневный вход", streak: "Дней подряд: ", day: "День ", checkBtn: "Отметиться", checkDone: "Приходи завтра", wheelTitle: "Колесо удачи", wheelNote: "1 бесплатно в день", spinBtn: "Крутить", won: "Вы выиграли ", prize: "Бонус", levelUp: "НОВЫЙ УРОВЕНЬ! ", join: "Вступить", maxed: "Макс. уровень", notJoined: "Сначала вступите в группу", checkFailed: "Не удалось проверить. Попробуйте позже", connect: "Подключить кошелёк", disconnect: "Отключить кошелёк?", walletWait: "Кошелёк загружается, повторите", level: "Уровень ", balance: "WB", next: "До уровня", home: "Главная", tasks: "Задания", friends: "Друзья", top: "Рейтинг",
+    copy: "Копировать", copied: "Ссылка скопирована", copyFailed: "Не удалось скопировать", step1: "Отправьте ссылку другу", step2: "Друг завершает первую добычу", step3: "Вы получаете ${REF_REWARD} WB", purse: "Ваш кошелёк", purseHint: "Подключите кошелёк, чтобы видеть баланс GRAM. Только просмотр: ничего не подписывается и не отправляется.", gramBalance: "Баланс кошелька", refresh: "Обновить", unlink: "Отключить", balanceFail: "Не удалось загрузить баланс. Нажмите «Обновить».",
+    priceLabel: "Цена в долларах США", gifts: "Ежедневные награды", adTitle: "Смотреть рекламу", adSoon: "Реклама скоро появится", watch: "Смотреть", adFail: "Сейчас нет рекламы или она не досмотрена", swap: "Обмен", swapTitle: "Обмен WB на GRAM", soon: "Скоро", from: "Отдаёте", to: "Получаете", swapNote: "Обмен пока недоступен. Курс и дата не определены. WB — игровые единицы без денежной стоимости.",
     tasksTitle: "ЗАДАНИЯ", inviteTitle: "ПРИГЛАСИ ДРУЗЕЙ", topTitle: "ЛУЧШИЕ ИГРОКИ",
-    inviteText: "За каждого нового друга, завершившего первую добычу, вы получите ${REF_REWARD} очков",
-    inviteCap: "Лимит друзей: ${REF_MAX}", allRefs: "Все приглашённые", goodRefs: "Успешные", seasonEnds: "ДО КОНЦА СЕЗОНА", seasonNote: "Топ-10 получают бонусные очки", winnersTitle: "Прошлый сезон: ", dayUnit: "д ", share: "Пригласить",
-    shareText: "Заходи играть со мной в Wolf Boss 🐺", points: " очков", claim: "Забрать", rank: "Ваше место: ",
-    start: "Начать добычу", collect: "Забрать ${REWARD} очков", ready: "Босс готов",
+    inviteText: "За каждого нового друга, завершившего первую добычу, вы получите ${REF_REWARD} WB",
+    inviteCap: "Лимит друзей: ${REF_MAX}", allRefs: "Все приглашённые", goodRefs: "Успешные", seasonEnds: "ДО КОНЦА СЕЗОНА", seasonNote: "Топ-10 получают бонусные WB", winnersTitle: "Прошлый сезон: ", dayUnit: "д ", share: "Пригласить",
+    shareText: "Заходи играть со мной в Wolf Boss 🐺", points: " WB", claim: "Забрать", rank: "Ваше место: ",
+    start: "Начать добычу", collect: "Забрать ${REWARD} WB", ready: "Босс готов",
     digging: "Волк копает...", finished: "Добыча завершена!", error: "Ошибка. Откройте игру из бота ещё раз",
     task: { adBonus: "Смотри 10 реклам в день", group: "Вступи в нашу группу", daily: "Ежедневная награда", mine5: "Заверши 5 добыч", friends3: "Пригласи 3 активных друзей" },
   },
