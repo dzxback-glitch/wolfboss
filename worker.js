@@ -139,6 +139,9 @@ async function migrate(env) {
       if (!String(e).includes("duplicate column")) throw e;
     }
   }
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS notices (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, kind TEXT NOT NULL, message TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER DEFAULT 0)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS notices_uid ON notices(uid,id DESC)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, amount INTEGER NOT NULL, created INTEGER NOT NULL)").run();
   // فهارس باش ما نقراوش كل اللاعبين في كل طلب
   for (const index of [
     "idx_users_referrer ON users (referrer)",
@@ -248,6 +251,17 @@ export default {
       const me = await env.DB.prepare("UPDATE users SET seen = ?, photo = ? WHERE id = ? AND banned = 0").bind(now, photo, user.id).run();
       if (!me.meta.changes) return new Response("banned", { status: 403 });
 
+      const maintenance = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'maintenance'").first())?.value || "";
+      const section = ["goldState","goldStart","goldHit"].includes(action) ? "game" : action === "mine" ? "mining" : ["adStart","adDone","adBonus"].includes(action) ? "ads" : action === "daily" || action === "spin" ? "rewards" : action === "group" || Object.hasOwn(TASKS,action) ? "tasks" : "";
+      const blocked = maintenance.split(",");
+      if (section && (blocked.includes("all") || blocked.includes(section))) return Response.json({error:"maintenance"},{status:503});
+      if (action === "community" || action === "noticeRead") {
+        if(action === "noticeRead") await env.DB.prepare("UPDATE notices SET seen=1 WHERE uid=? AND seen=0").bind(user.id).run();
+        const notices = (await env.DB.prepare("SELECT id,kind,message,created,seen FROM notices WHERE uid=? ORDER BY id DESC LIMIT 30").bind(user.id).all()).results;
+        const news = (await env.DB.prepare("SELECT value FROM settings WHERE key='community_news'").first())?.value || "";
+        const activity = (await env.DB.prepare("SELECT kind,amount,created FROM activity ORDER BY id DESC LIMIT 20").all()).results;
+        return Response.json({notices,news,activity,maintenance});
+      }
       if (["goldState","goldStart","goldHit"].includes(action)) return goldRush(env,user.id,body);
       let notice = "", levelUp = null, spin = null;
       // رقم الوحدة الإعلانية يحطو الأدمن بالأمر /ads
@@ -258,6 +272,7 @@ export default {
           "UPDATE users SET points = points + ?, cycles = cycles + 1, started = 0 WHERE id = ? AND started > 0 AND started <= ?"
         ).bind(REWARD, user.id, now - WAIT).run();
         if (claim.meta.changes) {
+          await env.DB.batch([env.DB.prepare("INSERT INTO notices(uid,kind,message,created) VALUES (?,'mining',?,?)").bind(user.id,String(REWARD),now),env.DB.prepare("INSERT INTO activity(kind,amount,created) VALUES ('mining',?,?)").bind(REWARD,now)]);
           await payReferrer(env, user.id);
         } else {
           // وإلا نبداو دورة جديدة
@@ -317,7 +332,7 @@ export default {
         const next = row.lv + 1;
         const up = await env.DB.prepare("UPDATE users SET points = points + ?, lv = ? WHERE id = ? AND lv = ?")
           .bind(levelReward(next), next, user.id, row.lv).run();
-        if (up.meta.changes) levelUp = { level: next, reward: (levelUp?.reward || 0) + levelReward(next) };
+        if (up.meta.changes) { levelUp = { level: next, reward: (levelUp?.reward || 0) + levelReward(next) }; await env.DB.batch([env.DB.prepare("INSERT INTO notices(uid,kind,message,created) VALUES (?,'level',?,?)").bind(user.id,String(next),now),env.DB.prepare("INSERT INTO activity(kind,amount,created) VALUES ('level',?,?)").bind(next,now)]); }
         row = await read();
       }
       const left = row.started ? Math.max(0, row.started + WAIT - now) : 0;
@@ -365,7 +380,7 @@ export default {
       }
 
       return Response.json({
-        name: row.name, points: row.points, started: row.started, left,
+        maintenance, name: row.name, points: row.points, started: row.started, left,
         friends: row.friends, invited, season, tasks, ads, daily, wheel, spin, top, rank, notice, levelUp,
         level: row.lv,
         from: need(row.lv),
@@ -996,7 +1011,7 @@ body[data-page=home] #lang{grid-column:5;grid-row:1}
   </div>
   </div>
 </div>
-<div id="toast" role="status"></div>
+<div id="toast" role="status"></div><div id="communityMaintenance" style="color:#e9b76a;font-size:11px;text-align:center"></div><div id="communityPanel" hidden style="position:fixed;inset:0;z-index:100;background:#08090d;padding:16px;overflow:auto;text-align:start"><div style="display:flex;gap:8px;align-items:center"><button id="communityClose" class="tool" aria-label="Close">×</button><button id="communityNotices" class="tool">Notifications</button><button id="communityActivity" class="tool">Live Activity</button></div><div id="communityContent" style="margin-top:16px"></div></div>
 <div id="splash" role="status">
   <div class="emblem"><i class="ring"></i><div id="art"></div></div>
   <h1>WOLF <em>BOSS</em></h1>
@@ -1016,7 +1031,7 @@ body[data-page=home] #lang{grid-column:5;grid-row:1}
   <div class="bar"><i id="fill"></i></div>
   <div class="meta"><small><span data-t="next"></span> <bdi id="step">0 / 500</bdi></small><small><span data-t="prize"></span> <bdi id="prize">+20</bdi></small></div>
 </header>
-<div id="langMenu" hidden>
+<button id="communityBell" aria-label="Notifications" style="position:fixed;right:12px;bottom:84px;z-index:8;border:1px solid #6d2630;border-radius:20px;background:#141018;color:#fff;padding:8px 12px">🔔 <span id="communityCount"></span></button><div id="langMenu" hidden>
   <button data-lang="en">English</button>
   <button data-lang="ar">العربية</button>
   <button data-lang="ru">Русский</button>
@@ -1694,6 +1709,7 @@ async function call(action) {
   busy = true; failed = false; draw();
   try {
     const r = await fetch("/api", { method: "POST", body: JSON.stringify({ initData: app.initData, action }) });
+    if (r.status === 503) { busy=false; draw(); toast(communityText().maintenance); return; }
     if (!r.ok) throw 0;
     const d = await r.json();
     if (d.spin) await turnWheel(d.spin);
@@ -1726,6 +1742,8 @@ function avatar(u) {
 
 function render(d) {
   data = d;
+  if (d.maintenance) $("communityMaintenance").textContent = communityText().maintenance + " · " + d.maintenance;
+  else $("communityMaintenance").textContent = "";
   $("name").textContent = d.name;
   if ($("initial").textContent === "🐺" && d.name) $("initial").textContent = Array.from(d.name)[0];
   showPoints(d.points);
@@ -1924,6 +1942,10 @@ if (photo) {
   $("profilePhoto").onload = () => { $("profilePhoto").hidden = false; };
   $("profilePhoto").src = photo;
 }
+function communityText(){return ({en:{notices:"Notifications",activity:"Live Activity",maintenance:"Maintenance in progress",empty:"Nothing yet",mining:"Mining reward",level:"Level reached",read:"Mark all read"},ar:{notices:"الإشعارات",activity:"النشاط المباشر",maintenance:"صيانة جارية",empty:"لا يوجد نشاط بعد",mining:"مكافأة التعدين",level:"بلوغ المستوى",read:"قراءة الكل"},ru:{notices:"Уведомления",activity:"Активность",maintenance:"Технические работы",empty:"Пока пусто",mining:"Награда за добычу",level:"Новый уровень",read:"Прочитать всё"}})[lang] || {};}
+let communityTab="notices",communityBusy=false;
+async function communityLoad(action="community"){if(communityBusy)return;communityBusy=true;try{const r=await fetch("/api",{method:"POST",body:JSON.stringify({initData:app.initData,action})});if(!r.ok)throw Error();const d=await r.json(),tr=communityText();$("communityCount").textContent=d.notices.filter(n=>!n.seen).length||"";$("communityMaintenance").textContent=d.maintenance?tr.maintenance+" · "+d.maintenance:"";$("communityNotices").textContent=tr.notices;$("communityActivity").textContent=tr.activity;const root=$("communityContent");root.replaceChildren();if(d.maintenance)root.append(el("p","card",tr.maintenance+" · "+d.maintenance));if(communityTab==="notices"){if(d.news)root.append(el("p","card",d.news));const b=el("button","tool",tr.read);b.onclick=()=>communityLoad("noticeRead");root.append(b);}const rows=communityTab==="notices"?d.notices:d.activity;for(const n of rows){const item=el("div","card");item.append(el("b","", (tr[n.kind]||n.kind)+" "+(n.message||n.amount)),el("p","",new Date(n.created*1000).toLocaleString()));root.append(item);}if(!rows.length)root.append(el("p","",tr.empty));}catch(e){if(!$("communityPanel").hidden)$("communityContent").textContent=T().error;}finally{communityBusy=false;}}
+$("communityBell").onclick=()=>{$("communityPanel").hidden=false;communityTab="notices";communityLoad();};$("communityClose").onclick=()=>{$("communityPanel").hidden=true;};$("communityNotices").onclick=()=>{communityTab="notices";communityLoad();};$("communityActivity").onclick=()=>{communityTab="activity";communityLoad();};setInterval(()=>{if(!document.hidden)communityLoad();},60000);communityLoad();
 applyLang();
 if (app.disableVerticalSwipes) app.disableVerticalSwipes();
 if (app.setHeaderColor) app.setHeaderColor("#050609");
