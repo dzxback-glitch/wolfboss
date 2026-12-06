@@ -1,6 +1,6 @@
 import { APP_ORIGIN, WAIT, REWARD, REF_REWARD, REF_MAX } from "./config.js";
 import { PAGE } from "./page.js";
-import { installSecurity, allowRequest, payReferrerAtomic } from "./security.js";
+import { installSecurity, allowRequest, payReferrerAtomic, preAuthLimit } from "./security.js";
 // Wolf Boss - المرحلة 2 (Cloudflare Worker + D1)
 // المطلوب: Secret اسمو BOT_TOKEN و D1 binding اسمو DB
 
@@ -182,7 +182,7 @@ export default {
   // تتنادى كل دقيقة من Cron
   async scheduled(event, env, ctx) {
     ctx.waitUntil(ensureSchema(env)
-      .then(() => rollSeason(env, Math.floor(Date.now() / 1000)))
+      .then(async () => {const m=(await env.DB.prepare("SELECT value FROM settings WHERE key='maintenance'").first())?.value||"";if(!m.split(",").includes("all")) await rollSeason(env,Math.floor(Date.now()/1000));})
       .then(() => runCron(env, tg, WAIT, REWARD)));
   },
   async fetch(req, env) {
@@ -202,7 +202,11 @@ export default {
       return new Response(await r.text());
     }
 
-    if (url.pathname === "/hook" || url.pathname === "/api") await ensureSchema(env);
+    if (url.pathname === "/api" && req.method === "POST") {
+      const size=Number(req.headers.get("content-length")||0); if(size>20000) return new Response("too large",{status:413});
+      if (!preAuthLimit(req)) return new Response("rate limit",{status:429,headers:{"Retry-After":"60"}});
+    }
+    if (url.pathname === "/hook" && req.headers.get("X-Telegram-Bot-Api-Secret-Token") === hookSecret) await ensureSchema(env);
 
     if (url.pathname === "/hook" && req.method === "POST") {
       if (req.headers.get("X-Telegram-Bot-Api-Secret-Token") !== hookSecret)
@@ -224,15 +228,17 @@ export default {
 
     if (url.pathname === "/api" && req.method === "POST") {
       let body;
-      try { body = await req.json(); } catch { return new Response("invalid request", { status: 400 }); }
+      try { const raw=await req.text(); if(raw.length>20000)return new Response("too large",{status:413}); body=JSON.parse(raw); } catch { return new Response("invalid request", { status: 400 }); }
       if (!body || typeof body.initData !== "string" || body.initData.length > 16384 || (body.action !== undefined && typeof body.action !== "string"))
         return new Response("invalid request", { status: 400 });
       const { initData, action } = body;
       const user = await getUser(initData, env.BOT_TOKEN);
       if (!user) return new Response("unauthorized", { status: 401 });
+      await ensureSchema(env);
       const now = Math.floor(Date.now() / 1000);
       if (!(await allowRequest(env,user.id,now,action))) return Response.json({error:"rate_limit"},{status:429,headers:{"Retry-After":"60"}});
-      await rollSeason(env, now);
+      const maintenance = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'maintenance'").first())?.value || "";
+      if (!maintenance.split(",").includes("all")) await rollSeason(env, now);
 
       await env.DB.prepare("INSERT OR IGNORE INTO users (id, name) VALUES (?, ?)")
         .bind(user.id, user.first_name).run();
@@ -240,7 +246,6 @@ export default {
       const me = await env.DB.prepare("UPDATE users SET seen = ?, photo = ? WHERE id = ? AND banned = 0").bind(now, photo, user.id).run();
       if (!me.meta.changes) return new Response("banned", { status: 403 });
 
-      const maintenance = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'maintenance'").first())?.value || "";
       const section = ["goldState","goldStart","goldHit"].includes(action) ? "game" : action === "mine" ? "mining" : ["adStart","adDone","adBonus"].includes(action) ? "ads" : action === "daily" || action === "spin" ? "rewards" : action === "group" || Object.hasOwn(TASKS,action) ? "tasks" : "";
       const blocked = maintenance.split(",");
       if (section && (blocked.includes("all") || blocked.includes(section))) return Response.json({error:"maintenance"},{status:503});
@@ -310,7 +315,7 @@ export default {
       ).bind(user.id).first();
       let row = await read();
       // جائزة المستوى تتعطى مرة وحدة لكل مستوى
-      while (row.lv < MAX_LEVEL && row.points >= need(row.lv + 1)) {
+      while (!blocked.includes("all") && row.lv < MAX_LEVEL && row.points >= need(row.lv + 1)) {
         const next = row.lv + 1;
         const up = await env.DB.prepare("UPDATE users SET points = points + ?, lv = ? WHERE id = ? AND lv = ?")
           .bind(levelReward(next), next, user.id, row.lv).run();

@@ -50,9 +50,9 @@ export async function handleAdmin(env, tg, msg) {
 
   if (cmd === "/stats") {
     const s = await env.DB.prepare(
-      `SELECT COUNT(*) AS total, COALESCE(SUM(seen > ?), 0) AS active, COALESCE(SUM(started > 0), 0) AS digging,
+      `SELECT COUNT(*) AS total, COALESCE(SUM(seen > ?), 0) AS active, COALESCE(SUM(started > ?), 0) AS digging,
        COALESCE(SUM(points), 0) AS points, COALESCE(SUM(banned), 0) AS banned FROM users`
-    ).bind(now - 86400).first();
+    ).bind(now - 86400, now - 28800).first();
     await reply(`👥 اللاعبين: ${s.total}\n🟢 نشيطين (24 ساعة): ${s.active}\n⛏ يحفرو: ${s.digging}\n💰 مجموع WB: ${s.points}\n⛔ محظورين: ${s.banned}`);
   }
 
@@ -107,10 +107,12 @@ export async function handleAdmin(env, tg, msg) {
     } else {
       // نسخة احتياطية قبل التصفير (كل مرة جدول جديد، ما نكتبوش فوق القديم)
       const backup = `users_backup_${Date.now()}`;
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS gold_rush (id INTEGER PRIMARY KEY, version INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL)").run();
       await env.DB.batch([
+        env.DB.prepare("DELETE FROM gold_rush"),
         env.DB.prepare(`CREATE TABLE ${backup} AS SELECT * FROM users`),
         env.DB.prepare(`UPDATE users SET points = 0, season_base = 0, lv = 1, started = 0, notified = 0, cycles = 0,
-          daily = 0, streak = 0, spun = 0, done = 0, friends = 0, ref_paid = 0, ad_at = 0, ad_day = 0, ad_count = 0`),
+          daily = 0, streak = 0, spun = 0, done = 0, friends = 0, ref_paid = 0, ad_at = 0, ad_day = 0, ad_count = 0, ad_bonus_day = 0`),
         env.DB.prepare("DELETE FROM settings WHERE key = 'winners'"),
       ]);
       await reply(`✅ تصفرت كل WB. النسخة الاحتياطية: ${backup}`);
@@ -127,7 +129,7 @@ export async function handleAdmin(env, tg, msg) {
       await reply("تم إيقاف الإعلانات");
     } else {
       const now = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'ads'").first())?.value;
-      await reply(`الإعلانات: ${now ? "شغالة (" + now + ")" : "موقفة"}\nللتشغيل: /ads رقم_الوحدة (أرقام برك، نوع Reward من AdsGram)\nللإيقاف: /ads off`);
+      await reply(`الإعلانات: ${now ? "شغالة (" + now + ")" : "موقفة"}\nللتشغيل: /ads رقم_الوحدة (أرقام برك، نوع Reward من Monetag)\nللإيقاف: /ads off`);
     }
   }
 
