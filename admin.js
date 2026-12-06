@@ -13,7 +13,7 @@ const delSetting = (env, key) => env.DB.prepare("DELETE FROM settings WHERE key 
 
 const HELP = `🛠 Wolf Boss Admin
 
-/maintenance all|mining|ads|rewards|tasks|game|off\n/news النص : نشر خبر داخل مركز الإشعارات\n/goldreset اختبار Gold Rush بدون مكافآت
+/maintenance all|mining|ads|rewards|tasks|game|off\n/goldreset اختبار Gold Rush بدون مكافآت
 /goldnormal العودة للعب العادي
 /stats الإحصائيات
 /find ID معلومات لاعب
@@ -36,7 +36,7 @@ export async function handleAdmin(env, tg, msg) {
     await reply(`ID: ${msg.from.id}`);
     return true;
   }
-  const commands = ["/admin", "/stats", "/find", "/inviters", "/ban", "/unban", "/broadcast", "/send", "/cancel", "/reset", "/ads", "/goldreset", "/goldnormal", "/maintenance", "/news"];
+  const commands = ["/admin", "/stats", "/find", "/inviters", "/ban", "/unban", "/broadcast", "/send", "/cancel", "/reset", "/ads", "/goldreset", "/goldnormal", "/maintenance"];
   if (!commands.includes(cmd)) return false;
   // غير الأدمن: ما نردو بوالو
   if (!env.ADMIN_ID || String(msg.from.id) !== String(env.ADMIN_ID).trim()) return true;
@@ -47,7 +47,6 @@ export async function handleAdmin(env, tg, msg) {
 
   if (cmd === "/admin") await reply(HELP);
   if(cmd==="/maintenance"){const value=text.slice(cmd.length).trim().toLowerCase();const allowed=["all","mining","ads","rewards","tasks","game"];if(value==="off"){await delSetting(env,"maintenance");await reply("Maintenance off");}else if(value && value.split(",").every(x=>allowed.includes(x))){await setSetting(env,"maintenance",value);await reply("Maintenance: "+value);}else await reply("Current: "+((await getSetting(env,"maintenance"))||"off")+" | /maintenance mining,ads or /maintenance off");}
-  if(cmd==="/news"){const body=text.slice(cmd.length).trim();if(body==="off"){await delSetting(env,"community_news");await reply("News cleared");}else if(body&&body.length<=1000){await setSetting(env,"community_news",body);await reply("News published");}else await reply("/news text (max 1000) or /news off");}
 
   if (cmd === "/stats") {
     const s = await env.DB.prepare(
@@ -171,7 +170,6 @@ export async function runCron(env, tg, wait, reward) {
       reply_markup: markup,
     });
     if (result === "retry") failed.push(u.id);
-    else await env.DB.prepare("INSERT INTO notices(uid,kind,message,created) VALUES (?,'ready',?,?)").bind(u.id,String(reward),now).run();
   }
   if (failed.length) {
     await env.DB.prepare(`UPDATE users SET notified = 0 WHERE id IN (${failed.map(() => "?").join(",")})`)
