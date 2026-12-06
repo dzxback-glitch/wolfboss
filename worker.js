@@ -129,9 +129,6 @@ async function migrate(env) {
       if (!String(e).includes("duplicate column")) throw e;
     }
   }
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS notices (id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, kind TEXT NOT NULL, message TEXT NOT NULL, created INTEGER NOT NULL, seen INTEGER DEFAULT 0)").run();
-  await env.DB.prepare("CREATE INDEX IF NOT EXISTS notices_uid ON notices(uid,id DESC)").run();
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, amount INTEGER NOT NULL, created INTEGER NOT NULL)").run();
   await installSecurity(env);
   // فهارس باش ما نقراوش كل اللاعبين في كل طلب
   for (const index of [
@@ -247,25 +244,16 @@ export default {
       const section = ["goldState","goldStart","goldHit"].includes(action) ? "game" : action === "mine" ? "mining" : ["adStart","adDone","adBonus"].includes(action) ? "ads" : action === "daily" || action === "spin" ? "rewards" : action === "group" || Object.hasOwn(TASKS,action) ? "tasks" : "";
       const blocked = maintenance.split(",");
       if (section && (blocked.includes("all") || blocked.includes(section))) return Response.json({error:"maintenance"},{status:503});
-      if (action === "community" || action === "noticeRead") {
-        if(action === "noticeRead") await env.DB.prepare("UPDATE notices SET seen=1 WHERE uid=? AND seen=0").bind(user.id).run();
-        const notices = (await env.DB.prepare("SELECT id,kind,message,created,seen FROM notices WHERE uid=? ORDER BY id DESC LIMIT 30").bind(user.id).all()).results;
-        const news = (await env.DB.prepare("SELECT value FROM settings WHERE key='community_news'").first())?.value || "";
-        const activity = (await env.DB.prepare("SELECT kind,amount,created FROM activity ORDER BY id DESC LIMIT 20").all()).results;
-        return Response.json({notices,news,activity,maintenance});
-      }
       if (["goldState","goldStart","goldHit"].includes(action)) return goldRush(env,user.id,body);
       let notice = "", levelUp = null, spin = null;
       // رقم الوحدة الإعلانية يحطو الأدمن بالأمر /ads
-      // Fail closed until a provider-authenticated reward callback is integrated.
-      const adBlock = "";
+      const adBlock = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'ads'").first())?.value || "";
       if (action === "mine") {
         // نحسبو المكافأة إذا كمل الوقت (مرة وحدة برك)
         const claim = await env.DB.prepare(
           "UPDATE users SET points = points + ?, cycles = cycles + 1, started = 0 WHERE id = ? AND started > 0 AND started <= ?"
         ).bind(REWARD, user.id, now - WAIT).run();
         if (claim.meta.changes) {
-          await env.DB.batch([env.DB.prepare("INSERT INTO notices(uid,kind,message,created) VALUES (?,'mining',?,?)").bind(user.id,String(REWARD),now),env.DB.prepare("INSERT INTO activity(kind,amount,created) VALUES ('mining',?,?)").bind(REWARD,now)]);
 
         } else {
           // وإلا نبداو دورة جديدة
@@ -286,8 +274,14 @@ export default {
         const r = await env.DB.prepare("UPDATE users SET points = points + ?, spun = ? WHERE id = ? AND spun < ?")
           .bind(WHEEL[index], today(), user.id, today()).run();
         if (r.meta.changes) spin = { index, prize: WHEEL[index] };
-      } else if (action === "adStart" || action === "adDone") {
-        return Response.json({error:"verified_ads_unavailable"},{status:503});
+      } else if (action === "adStart" && adBlock) {
+        await env.DB.prepare("UPDATE users SET ad_at = ? WHERE id = ?").bind(now, user.id).run();
+      } else if (action === "adDone" && adBlock) {
+        // لازم تكون بداية مسجلة، ومرة وحدة لكل إعلان، وما تفوتش الحد اليومي
+        await env.DB.prepare(
+          `UPDATE users SET points = points + ?1, ad_count = (CASE WHEN ad_day = ?2 THEN ad_count + 1 ELSE 1 END), ad_day = ?2, ad_at = 0
+           WHERE id = ?3 AND ad_at > 0 AND ad_at <= ?4 AND ad_at >= ?5 AND (ad_day < ?2 OR ad_count < ?6)`
+        ).bind(AD_REWARD, today(), user.id, now - AD_MIN, now - AD_MAX, AD_LIMIT).run();
       } else if (action === "adBonus" && adBlock) {
         const day = today();
         await env.DB.prepare("UPDATE users SET points = points + ?1, ad_bonus_day = ?2 WHERE id = ?3 AND ad_day = ?2 AND ad_count >= ?4 AND COALESCE(ad_bonus_day, 0) < ?2")
@@ -320,7 +314,7 @@ export default {
         const next = row.lv + 1;
         const up = await env.DB.prepare("UPDATE users SET points = points + ?, lv = ? WHERE id = ? AND lv = ?")
           .bind(levelReward(next), next, user.id, row.lv).run();
-        if (up.meta.changes) { levelUp = { level: next, reward: (levelUp?.reward || 0) + levelReward(next) }; await env.DB.batch([env.DB.prepare("INSERT INTO notices(uid,kind,message,created) VALUES (?,'level',?,?)").bind(user.id,String(next),now),env.DB.prepare("INSERT INTO activity(kind,amount,created) VALUES ('level',?,?)").bind(next,now)]); }
+        if (up.meta.changes) levelUp = { level: next, reward: (levelUp?.reward || 0) + levelReward(next) };
         row = await read();
       }
       const left = row.started ? Math.max(0, row.started + WAIT - now) : 0;
