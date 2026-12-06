@@ -1155,12 +1155,12 @@ $("sheet").onclick = (e) => { if (e.target === $("sheet")) openSheet(false); };
 let adBusy = false;
 let adLoadPromise = null;
 function loadAdAttempt() {
-  if (typeof window.show_12429777 === "function") return Promise.resolve();
+  if (typeof window["show_"+data.ads.block] === "function") return Promise.resolve();
   return new Promise((done, fail) => {
     const script = document.createElement("script");
     script.src = "https://libtl.com/sdk.js";
-    script.dataset.zone = "12429777";
-    script.dataset.sdk = "show_12429777";
+    script.dataset.zone = data.ads.block;
+    script.dataset.sdk = "show_"+data.ads.block;
     script.async = true;
     let settled = false;
     let timer, poll;
@@ -1174,7 +1174,7 @@ function loadAdAttempt() {
       else done();
     }
     function check() {
-      if (typeof window.show_12429777 === "function") finish();
+      if (typeof window["show_"+data.ads.block] === "function") finish();
     }
     timer = setTimeout(() => finish(new Error("Ad SDK timeout")), 30000);
     poll = setInterval(check, 200);
@@ -1185,7 +1185,7 @@ function loadAdAttempt() {
   });
 }
 function loadAds() {
-  if (typeof window.show_12429777 === "function") return Promise.resolve();
+  if (typeof window["show_"+data.ads.block] === "function") return Promise.resolve();
   if (!adLoadPromise) {
     adLoadPromise = loadAdAttempt().catch(async () => {
       await new Promise(resolve => setTimeout(resolve, 1000));
@@ -1217,7 +1217,7 @@ async function watchAd() {
     if (failed) throw new Error("Ad start failed");
     if (ac) ac.suspend();
     stage = "Monetag show";
-    await window.show_12429777();
+    await window["show_"+data.ads.block]();
     stage = "Reward API";
     const before = data.ads.left;
     await call("adDone");
@@ -1302,11 +1302,14 @@ document.addEventListener("click", (e) => {
   if (b && !b.disabled) buzz("tap");
 }, true);
 
-async function call(action) {
+let apiQueue=Promise.resolve();
+function call(action){const next=apiQueue.then(()=>performCall(action));apiQueue=next.catch(()=>{});return next;}
+function maintenanceText(){return ({en:"Maintenance in progress",ar:"الصيانة جارية",ru:"Технические работы"})[lang];}
+async function performCall(action) {
   busy = true; failed = false; draw();
   try {
     const r = await fetch("/api", { method: "POST", body: JSON.stringify({ initData: app.initData, action }) });
-    if (r.status === 503) { busy=false; draw(); toast("Maintenance in progress"); return; }
+    if (r.status === 503 || r.status === 429) { busy=false; failed=true; draw(); toast(r.status===503?maintenanceText():({en:"Too many requests. Try again shortly.",ar:"طلبات كثيرة، حاول بعد قليل",ru:"Слишком много запросов. Повторите позже."})[lang]); if(data)render(data); return; }
     if (!r.ok) throw 0;
     const d = await r.json();
     if (d.spin) await turnWheel(d.spin);
@@ -1339,7 +1342,7 @@ function avatar(u) {
 
 function render(d) {
   data = d;
-  if (d.maintenance) $("communityMaintenance").textContent = "Maintenance in progress" + " · " + d.maintenance;
+  if (d.maintenance) $("communityMaintenance").textContent = maintenanceText() + " · " + d.maintenance;
   else $("communityMaintenance").textContent = "";
   $("name").textContent = d.name;
   if ($("initial").textContent === "🐺" && d.name) $("initial").textContent = Array.from(d.name)[0];
