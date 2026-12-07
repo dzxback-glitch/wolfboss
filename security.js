@@ -11,7 +11,6 @@ export async function installSecurity(env) {
 export async function allowRequest(env,id,now,action){
  const gold=action==="goldHit",scope=gold?"gold":"general",bucket=Math.floor(now/60),limit=gold?420:60;
  const row=await env.DB.prepare("INSERT INTO api_rate(uid,bucket,scope,hits) VALUES (?,?,?,1) ON CONFLICT(uid,bucket,scope) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits").bind(id,bucket,scope,limit).first();
- if(row && now%60<2) await env.DB.prepare("DELETE FROM api_rate WHERE bucket<?").bind(bucket-10).run();
  return !!row;
 }
 export async function payReferrerAtomic(env,id,reward,max){
