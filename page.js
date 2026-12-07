@@ -783,6 +783,41 @@ nav button[aria-current="page"] span{font-weight:700}
 #home .scene{transform-origin:50% 62%;will-change:transform;animation:breathe 4.6s ease-in-out infinite}
 #home.working .scene{animation-duration:3s}
 @media (prefers-reduced-motion:reduce){#home .scene{animation:none}}
+
+/* Unified palette, based on live mobile screenshots */
+:root{--wb-bg:#090a0c;--wb-card:#17181c;--wb-gold:#d4af60;--wb-text:#f3f0e8;--wb-muted:#a5a6ad;--wb-border:#d4af6040;--wb-action:linear-gradient(145deg,#f3d998,#c39a4d)}
+#game .arcadeHero,#game .arcadeMore,#game .arcadeLocked,#friends .hero,#top .season{background:radial-gradient(ellipse at top,#30271a,var(--wb-card) 75%);border:1px solid var(--wb-border);box-shadow:none}
+#game .arcadeHero{padding:8px 10px;margin-bottom:8px}
+#game .arcadeHero h2{font-size:22px}
+#game .arcadeEmblem{width:24px;height:24px}
+#game .arcadeCards{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px}
+#game .goldFeature{min-width:0;border-color:var(--wb-border);background:var(--wb-card)}
+#game .goldArt{height:clamp(100px,35vw,160px)}
+#game .goldArt img{width:100%;height:100%;object-fit:cover}
+#game .goldCopy{display:flex;flex-direction:column;align-items:stretch;text-align:center;padding:9px;gap:5px}
+#game .goldCopy strong{font-size:clamp(14px,4vw,19px);line-height:1.15;letter-spacing:.5px}
+#game .goldCopy span{font-size:11px;color:var(--wb-muted)}
+#game .goldPlay,#friends #share{background:var(--wb-action);color:#171109;border:1px solid #efd29a;box-shadow:none}
+#game .arcadeLocked{color:var(--wb-muted);min-width:0}
+#game .arcadeLocked svg{width:26px;height:26px;fill:none;stroke:var(--wb-gold);stroke-width:1.7}
+#game .arcadeMore{padding:9px;margin:8px 0}
+#game .gameTile{color:var(--wb-muted);border-color:var(--wb-border)}
+#game .gameTile svg{stroke:var(--wb-gold)}
+#tasks #taskList .row.taskDone,#tasks .ads:has(button:disabled){background:var(--wb-card);border-color:#79b59538}
+#tasks #taskList .row{padding:7px 8px;gap:7px;margin-block:5px}
+#tasks .taskState{font-size:10px}
+#tasks .taskDone .taskIcon,#tasks .taskDone .taskState{color:#86c6a4}
+#friends .linkRow{border:1px solid var(--wb-border)}
+#friends #link{border:0;background:transparent}
+#friends #share{font-weight:800}
+#top .me{background:var(--wb-card);border-color:var(--wb-gold)}
+#top .line{padding:6px 8px;margin:3px 0}
+nav button:not([data-page=game]).on{outline:none;border:1px solid transparent;box-shadow:none;background:#d4af6014;color:var(--wb-gold)}
+nav button:not([data-page=game]).on::before{display:block;background:var(--wb-gold)}
+nav button:not([data-page=game]){border:1px solid transparent}
+nav button:not([data-page=game]) svg{width:22px;height:22px}
+nav button:focus-visible{outline:2px solid var(--wb-gold)}
+
 </style>
 </head>
 <body data-page="home">
@@ -847,7 +882,7 @@ nav button[aria-current="page"] span{font-weight:700}
 </section>
 
 <section class="page" id="game">
-<div class="arcadeHero"><span class="arcadeEmblem">✦</span><h2>THE GAME</h2><p>PLAY · EARN · LEVEL UP</p></div><div class="arcadeCards"><button class="goldFeature arcadeGold" onclick="openGoldRush()"><div class="goldArt"><img src="https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/gold-wolf.png" alt="WolfBoss Gold Rush" decoding="async"><span class="featureTag">01 / GOLD RUSH</span></div><div class="goldCopy"><strong>GOLD RUSH</strong><span>Find gold. Earn WB.</span><b class="goldPlay">▶ PLAY NOW</b></div></button><div class="arcadeLocked"><span>🔒</span><b>COMING SOON</b><small>NEW CHALLENGE</small></div></div><div class="arcadeMore"><b>MORE GAMES</b><small>New games and events are coming soon!</small></div><div class="gameTiles"><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8l35 35-6 6L6 14V8zM52 8L17 43l6 6 35-35V8zM11 40l13 13M40 53l13-13"/></svg><b data-t="gameSlotOne"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M8 24l12-14h24l12 14-24 31zM8 24h48M20 10l12 45 12-45"/></svg><b data-t="gameSlotTwo"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8h40v48H12zM19 15h26v21H19zM20 45h12M26 39v12M42 45h3"/></svg><b data-t="gameSlotThree"></b><small data-t="soon"></small></div></div><p class="hubFoot" data-t="gameNote"></p></section>
+<div class="arcadeHero"><span class="arcadeEmblem">✦</span><h2>THE GAME</h2><p>PLAY · EARN · LEVEL UP</p></div><div class="arcadeCards"><button class="goldFeature arcadeGold" onclick="openGoldRush()"><div class="goldArt"><img src="https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/gold-wolf.png" alt="WolfBoss Gold Rush" decoding="async"><span class="featureTag">01 / GOLD RUSH</span></div><div class="goldCopy"><strong>GOLD RUSH</strong><span>Find gold. Earn WB.</span><b class="goldPlay">▶ PLAY NOW</b></div></button><div class="arcadeLocked"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span><b>COMING SOON</b><small>NEW CHALLENGE</small></div></div><div class="arcadeMore"><b>MORE GAMES</b><small>New games and events are coming soon!</small></div><div class="gameTiles"><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8l35 35-6 6L6 14V8zM52 8L17 43l6 6 35-35V8zM11 40l13 13M40 53l13-13"/></svg><b data-t="gameSlotOne"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M8 24l12-14h24l12 14-24 31zM8 24h48M20 10l12 45 12-45"/></svg><b data-t="gameSlotTwo"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8h40v48H12zM19 15h26v21H19zM20 45h12M26 39v12M42 45h3"/></svg><b data-t="gameSlotThree"></b><small data-t="soon"></small></div></div><p class="hubFoot" data-t="gameNote"></p></section>
 <section class="page" id="profile">
   <div class="profileTop"><h3 data-t="profileTitle"></h3><button id="profileBack" data-t="backHome"></button></div>
 <div class="profileHero"><div class="profileIdentity"><div class="profilePortrait"><span id="profileInitial">🐺</span><img id="profilePhoto" alt="" referrerpolicy="no-referrer" hidden></div><div class="profileIdentityText"><b id="profileName">—</b><small id="profileLevel">—</small></div></div><div class="profileBalance"><small data-t="profilePoints"></small><strong><bdi id="profileWB">0</bdi> <span>WB</span></strong></div><div class="profileTrack"><i id="profileProgress"></i></div><small id="profileProgressText"></small></div>
