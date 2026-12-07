@@ -45,10 +45,14 @@ const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 async function getUser(initData, token) {
   const p = new URLSearchParams(initData);
   const hash = p.get("hash");
+  if (!hash || !/^[a-f0-9]{64}$/.test(hash) || new Set(p.keys()).size !== [...p.keys()].length) return null;
   p.delete("hash");
   const text = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
   const secret = await hmac(enc.encode("WebAppData"), token);
-  if (hex(await hmac(secret, text)) !== hash) return null;
+  const expected = hex(await hmac(secret, text));
+  let mismatch = 0;
+  for (let i = 0; i < 64; i++) mismatch |= expected.charCodeAt(i) ^ hash.charCodeAt(i);
+  if (mismatch) return null;
   const date = Number(p.get("auth_date"));
   const now = Math.floor(Date.now() / 1000);
   if (!Number.isSafeInteger(date) || date <= 0 || date > now + 60 || now - date > 86400) return null;
@@ -232,6 +236,7 @@ export default {
       if (!body || typeof body.initData !== "string" || body.initData.length > 16384 || (body.action !== undefined && typeof body.action !== "string"))
         return new Response("invalid request", { status: 400 });
       const { initData, action } = body;
+      if (action !== undefined && action.length > 64) return new Response("invalid action", { status: 400 });
       const user = await getUser(initData, env.BOT_TOKEN);
       if (!user) return new Response("unauthorized", { status: 401 });
       await ensureSchema(env);
