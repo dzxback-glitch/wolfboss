@@ -1,3 +1,4 @@
+import { WAIT, APP_ORIGIN } from "./config.js";
 import { resetGoldTest } from "./gold-rush.js";
 // إشعارات الحفر + لوحة الأدمن
 // ADMIN_ID: الـID تاعك في تلقرام (يتحط Secret في Cloudflare)
@@ -43,6 +44,7 @@ export async function handleAdmin(env, tg, msg) {
 
   if(cmd==="/goldreset"||cmd==="/goldnormal"){await resetGoldTest(env,msg.from.id,cmd==="/goldreset");await reply(cmd==="/goldreset"?"Gold Rush: TEST MODE — no WB rewards.":"Gold Rush: normal mode restored.");return true;}
   const id = Number(text.split(/\s+/)[1]);
+  if (["/find", "/ban", "/unban"].includes(cmd) && (!Number.isSafeInteger(id) || id <= 0)) { await reply("Invalid player ID"); return true; }
   const now = Math.floor(Date.now() / 1000);
 
   if (cmd === "/admin") await reply(HELP);
@@ -52,7 +54,7 @@ export async function handleAdmin(env, tg, msg) {
     const s = await env.DB.prepare(
       `SELECT COUNT(*) AS total, COALESCE(SUM(seen > ?), 0) AS active, COALESCE(SUM(started > ?), 0) AS digging,
        COALESCE(SUM(points), 0) AS points, COALESCE(SUM(banned), 0) AS banned FROM users`
-    ).bind(now - 86400, now - 28800).first();
+    ).bind(now - 86400, now - WAIT).first();
     await reply(`👥 اللاعبين: ${s.total}\n🟢 نشيطين (24 ساعة): ${s.active}\n⛏ يحفرو: ${s.digging}\n💰 مجموع WB: ${s.points}\n⛔ محظورين: ${s.banned}`);
   }
 
@@ -155,7 +157,7 @@ async function send(env, tg, body) {
 export async function runCron(env, tg, wait, reward) {
   const origin = await getSetting(env, "origin");
   if (!origin) return;
-  const markup = { inline_keyboard: [[{ text: "🎮 Play", web_app: { url: "https://wolfboss.dpdns.org" } }]] };
+  const markup = { inline_keyboard: [[{ text: "🎮 Play", web_app: { url: APP_ORIGIN } }]] };
   const now = Math.floor(Date.now() / 1000);
 
   // إشعار "الحفر كمل" مرة وحدة لكل دورة
