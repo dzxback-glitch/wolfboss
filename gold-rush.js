@@ -32,20 +32,19 @@ export async function goldRush(env,id,body){
  const row=await env.DB.prepare("SELECT version,state FROM gold_rush WHERE id=?").bind(id).first();
  let s=JSON.parse(row.state), now=Date.now();
  if(s.seed===undefined){s.seed=seed();s.epoch=now;await env.DB.prepare("UPDATE gold_rush SET state=? WHERE id=? AND version=?").bind(JSON.stringify(s),id,row.version).run();}
- const admin=!!env.ADMIN_ID&&String(id)===String(env.ADMIN_ID).trim();
- if(body.action==="goldState")return Response.json({state:s,version:row.version,now,admin});
- if(body.version!==row.version)return Response.json({error:"stale",state:s,version:row.version,now,admin},{status:409});
+ if(body.action==="goldState")return Response.json({state:s,version:row.version,now});
+ if(body.version!==row.version)return Response.json({error:"stale",state:s,version:row.version,now},{status:409});
  let result;
- if(body.action==="goldStart"&&s.lockUntil&&(now>=s.lockUntil||admin))result={state:{...fresh(),test:s.test===true||admin&&now<s.lockUntil},reward:0};
+ if(body.action==="goldStart"&&s.lockUntil&&now>=s.lockUntil)result={state:{...fresh(),test:s.test===true},reward:0};
  else if(body.action==="goldStart"&&s.ready&&!s.lockUntil)result={state:{...s,level:s.level+1,seed:seed(),epoch:now,score:0,streak:0,used:Array(9).fill(-1),ready:false,tiles:board(s.level+1)},reward:0};
  else if(body.action==="goldHit")result=move(s,body.index,now,body.tick);
  if(result&&s.test===true){result.reward=0;result.state.test=true;}
- if(!result)return Response.json({error:"invalid move",state:s,version:row.version,now,admin},{status:409});
+ if(!result)return Response.json({error:"invalid move",state:s,version:row.version,now},{status:409});
  // D1 batch is atomic; credit only if the preceding guarded update succeeded.
  const writes=await env.DB.batch([
  env.DB.prepare("UPDATE gold_rush SET state=?,version=version+1 WHERE id=? AND version=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND banned=0)").bind(JSON.stringify(result.state),id,row.version,id),
  env.DB.prepare("UPDATE users SET points=points+? WHERE id=? AND banned=0 AND changes()=1").bind(result.reward,id)
  ]);
  if(!writes[0].meta.changes)return Response.json({error:"stale"},{status:409});
- return Response.json({state:result.state,version:row.version+1,now,admin,reward:result.reward,hit:result.hit});
+ return Response.json({state:result.state,version:row.version+1,now,reward:result.reward,hit:result.hit});
 }
