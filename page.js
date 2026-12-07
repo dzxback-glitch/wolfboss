@@ -687,6 +687,21 @@ nav button:active svg{transform:scale(.88)}
 #home.ripe #btn{box-shadow:0 0 18px #d5b77955}
 @media(max-width:360px){#taskList .row{gap:6px}#taskList .taskIcon{width:32px;height:32px}#podium{gap:4px}}
 
+
+/* Stage 4: lightweight interactive mining indicator */
+#home .chips{grid-template-columns:auto minmax(0,1fr) auto auto}
+.miningDial{--progress:0%;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#f1d18b var(--progress),#302b22 0);flex:none}
+.miningDial i{width:20px;height:20px;border-radius:50%;background:#121318;position:relative}
+.miningDial i::after{content:"";position:absolute;inset:7px;border-radius:50%;background:#a39a85}
+#home.working .miningDial i::after{background:#e9c77d;animation:wbSignal 2s ease-in-out infinite}
+#home.ripe .miningDial i::after{background:#e9c77d;box-shadow:0 0 6px #e9c77d}
+@keyframes wbSignal{50%{opacity:.45;transform:scale(.75)}}
+#home.working #btn{font-variant-numeric:tabular-nums;letter-spacing:2px}
+#home.ripe #btn{animation:wbReady 2.4s ease-in-out infinite}
+@keyframes wbReady{50%{box-shadow:0 0 20px #d5b77966}}
+nav button:focus-visible{outline-offset:-2px}
+@media(max-width:360px){.miningDial{width:22px;height:22px}.miningDial i{width:16px;height:16px}.miningDial i::after{inset:5px}}
+@media(prefers-reduced-motion:reduce){#home.working .miningDial i::after,#home.ripe #btn{animation:none}}
 </style>
 </head>
 <body data-page="home">
@@ -757,7 +772,7 @@ nav button:active svg{transform:scale(.88)}
     </g>
     <rect x=".5" y=".5" width="299" height="339" rx="18" fill="none" stroke="#2c303b"/>
   </svg>
-  <div class="chips"><p id="status">...</p><b id="digPct"></b><span class="chip"><bdi>+${REWARD} / ${WAIT / 3600}H</bdi></span></div>
+  <div class="chips"><span class="miningDial" id="miningDial" aria-hidden="true"><i></i></span><p id="status">...</p><b id="digPct"></b><span class="chip"><bdi>+${REWARD} / ${WAIT / 3600}H</bdi></span></div>
   <div class="bar cycle"><i id="cycle"></i></div>
   <button id="wallet" aria-label="Wallet"><svg viewBox="0 0 24 24"><path d="M3 7h16v13H3zM3 7l13-3v3M15 13.500h4"/></svg><span id="walletText"></span></button>
   <button id="btn" disabled>...</button>
@@ -849,8 +864,8 @@ nav button:active svg{transform:scale(.88)}
   <div class="card me"><span id="rank">...</span><b class="gold" id="myScore">0</b></div>
 </section>
 
-<nav>
-  <button data-page="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span data-t="home"></span></button>
+<nav aria-label="Navigation">
+  <button data-page="home" class="on" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span data-t="home"></span></button>
   <button data-page="tasks"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M8 13l3 3 5-6"/></svg><span data-t="tasks"></span></button>
   <button data-page="game"><svg viewBox="0 0 24 24"><path d="M7 6h10c3 0 4 2 5 6l1 4c0 3-2 4-4 2l-4-4H9l-4 4c-2 2-4 1-4-2l1-4c1-4 2-6 5-6zM5 10h6M8 7v6M16 9h1M19 12h1"/></svg><span data-t="game"></span></button>
   <button data-page="friends"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21q1-7 7-7t7 7M17 4q4 3 0 7M19 14q3 2 3 7"/></svg><span data-t="friends"></span></button>
@@ -1561,7 +1576,8 @@ function draw() {
   $("btn").disabled = busy || (mining && left > 0);
   $("home").classList.toggle("ripe", mining && left === 0);
   $("home").classList.toggle("working", mining && left > 0);
-  const done = mining ? 100 - left * 100 / ${WAIT} : 0;
+  const done = mining ? Math.max(0, Math.min(100, 100 - left * 100 / ${WAIT})) : 0;
+  $("miningDial").style.setProperty("--progress", done + "%");
   $("cycle").style.width = done + "%";
   $("digPct").textContent = mining ? Math.floor(done) + "%" : "";
   $("btn").textContent = !mining ? T().start : left > 0 ? t : T().collect;
@@ -1571,13 +1587,14 @@ function draw() {
 function openPage(page) {
   document.querySelectorAll(".page, nav button").forEach((e) => e.classList.remove("on"));
   const tab = document.querySelector('nav button[data-page="' + page + '"]');
-  if (tab) tab.classList.add("on");
+  document.querySelectorAll("nav button").forEach(b => b.removeAttribute("aria-current"));
+  if (tab) { tab.classList.add("on"); tab.setAttribute("aria-current", "page"); }
   $(page).classList.add("on");
   document.body.dataset.page = page;
   if (page === "profile") { loadPrice(); loadBalance(); }
   call(page === "top" ? "top" : undefined);
 }
-document.querySelectorAll("nav button").forEach((b) => { b.onclick = () => openPage(b.dataset.page); });
+document.querySelectorAll("nav button").forEach((b) => { b.onclick = () => { if (document.body.dataset.page !== b.dataset.page) { buzz("light"); openPage(b.dataset.page); } }; });
 $("profileEntry").onclick = () => openPage("profile");
 $("profileEntry").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPage("profile"); } };
 $("profileBack").onclick = () => openPage("home");
