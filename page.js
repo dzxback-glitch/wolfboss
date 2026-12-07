@@ -944,6 +944,33 @@ nav button.on svg,nav button:not([data-page=game]).on svg,nav button[data-page=g
 nav button.on::before,nav button:not([data-page=game]).on::before{background:transparent}
 #splash{background:radial-gradient(ellipse at 50% 38%,#292015,#050606 72%)}
 #tasks .taskDone .taskIcon,#tasks .taskDone .taskState{color:#86c6a4}
+
+/* Compact arcade composition for Telegram mobile viewport */
+#game.on{display:flex;flex-direction:column;gap:6px;min-height:0}
+#game .refHero{flex:none;margin:0;padding:2px 5px 5px}
+#game .refHero h2{margin:3px 0 2px;font-size:clamp(18px,5.6vw,26px)}
+#game .refHero p{margin:2px 0;font-size:8px}
+#game .refHero strong{font-size:clamp(16px,4.8vw,23px)}
+#game .refCrown{font-size:16px}
+#game .refFlag{padding:8px 5px 12px}
+#game .refFlag svg{width:25px;height:30px;fill:none;stroke:#e3b65c;stroke-width:1.5}
+#game .refHero h2 svg{width:1.1em;height:1em;vertical-align:-.08em;fill:none;stroke:currentColor;stroke-width:1.8}
+#game .refGold{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between}
+#game .refArt{flex:1;min-height:64px;height:auto}
+#game .refArt img{position:absolute;inset:0;object-fit:contain;object-position:center top}
+#game .refArt{background:#0b0b0a}
+#game .refCopy{flex:none;margin-top:-10px;padding:0 6px 7px}
+#game .refCopy>strong{font-size:clamp(23px,7vw,33px)}
+#game .refCopy p{margin:2px 0 5px}
+#game .refMeta{margin-bottom:6px;gap:4px}
+#game .refMeta span{padding:3px 5px}
+#game .refPlay{padding:7px 4px;font-size:13px}
+#game .refMore{flex:none;margin:2px 0;font-size:14px}
+#game .refTiles{flex:none;gap:6px}
+#game .refTile{padding:5px 2px;gap:3px}
+#game .refTile>svg{width:20px;height:20px}
+#game .refTile .refLock{width:13px;height:13px}
+#game .refTile small{font-size:7px}
 </style>
 </head>
 <body data-page="home">
@@ -1008,7 +1035,7 @@ nav button.on::before,nav button:not([data-page=game]).on::before{background:tra
 </section>
 
 <section class="page" id="game">
-<div class="refHero"><span class="refFlag">♜</span><div><div class="refCrown">♛</div><strong>WOLFBOSS</strong><small>ARCADE</small><h2>♧ THE GAME</h2><p>PLAY · EARN · LEVEL UP</p></div><span class="refFlag">♜</span></div>
+<div class="refHero"><span class="refFlag"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 3l9 7h6l9-7-2 17-10 13L6 20zM4 3l8 15 4 15 4-15 8-15M8 15l5 3m11-3-5 3M13 25h6l-3 4z"/></svg></span><div><div class="refCrown">♛</div><strong>WOLFBOSS</strong><small>ARCADE</small><h2><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M8 4h16c4 0 6 5 7 13s-4 6-8 1H9c-4 5-9 7-8-1S4 4 8 4zM7 10h8m-4-4v8m11-5h2m2 4h2"/></svg> THE GAME</h2><p>PLAY · EARN · LEVEL UP</p></div><span class="refFlag"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 3l9 7h6l9-7-2 17-10 13L6 20zM4 3l8 15 4 15 4-15 8-15M8 15l5 3m11-3-5 3M13 25h6l-3 4z"/></svg></span></div>
 <button class="refGold" onclick="openGoldRush()"><div class="refArt"><img src="https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/gold-rush-new.png" alt="Gold Rush"><span class="refTag">01 / GOLD RUSH</span></div><div class="refCopy"><strong>GOLD RUSH</strong><p>⚒ Find gold. Earn WB. ⚒</p><div class="refMeta"><span>♛ 10 Levels</span><span>▤ Big Rewards</span><span>▥ 1.4x Combo</span></div><b class="refPlay">▶ PLAY NOW</b></div></button>
 <div class="refMore"><i></i><b>MORE GAMES</b><i></i></div><div class="refTiles"><div class="refTile t0"><svg viewBox="0 0 32 32"><path d="M4 3l24 24-4 3L2 8zM28 3L4 27l4 3L30 8z"/></svg><b>WOLF ARENA</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div><div class="refTile t1"><svg viewBox="0 0 32 32"><path d="M16 2v8m0 12v8M2 16h8m12 0h8M16 6a10 10 0 1 0 0 20 10 10 0 1 0 0-20"/></svg><b>WOLF HUNT</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div><div class="refTile t2"><svg viewBox="0 0 32 32"><path d="M3 9l13-6 13 6v14l-13 6-13-6zM3 9l13 7 13-7M16 16v13M9 14v2m14-2v2"/></svg><b>LUCKY SPIN</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div></div></section>
 <section class="page" id="profile">
