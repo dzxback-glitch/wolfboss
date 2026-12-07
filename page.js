@@ -963,6 +963,9 @@ nav button.on::before,nav button:not([data-page=game]).on::before{background:tra
 #game .refTiles{flex:0 0 auto}
 #game .refTag{font-size:9px;padding:3px 5px}
 #home .scene,#home.working .scene,#home.ripe .scene{animation:none!important;transform:none!important;transition:none!important;filter:none!important}
+#home img.scene{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent!important}
+#home{-webkit-tap-highlight-color:transparent}
+#home img.scene::selection{background:transparent}
 </style>
 </head>
 <body data-page="home">
