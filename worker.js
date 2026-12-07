@@ -242,14 +242,18 @@ export default {
       await ensureSchema(env);
       const now = Math.floor(Date.now() / 1000);
       if (!(await allowRequest(env,user.id,now,action))) return Response.json({error:"rate_limit"},{status:429,headers:{"Retry-After":"60"}});
-      const maintenance = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'maintenance'").first())?.value || "";
-      if (!maintenance.split(",").includes("all")) await rollSeason(env, now);
+      const settings = Object.fromEntries((await env.DB.prepare("SELECT key,value FROM settings WHERE key IN ('maintenance','ads','season','winners')").all()).results.map(r => [r.key,r.value]));
+      const maintenance = settings.maintenance || "";
+      if (!maintenance.split(",").includes("all") && (settings.season === undefined || Number(settings.season) < seasonNow(now))) await rollSeason(env, now);
 
       await env.DB.prepare("INSERT OR IGNORE INTO users (id, name) VALUES (?, ?)")
         .bind(user.id, user.first_name).run();
       const photo = String(user.photo_url || "").startsWith("https://") ? user.photo_url : null;
-      const me = await env.DB.prepare("UPDATE users SET seen = ?, photo = ? WHERE id = ? AND banned = 0").bind(now, photo, user.id).run();
-      if (!me.meta.changes) return new Response("banned", { status: 403 });
+      const me = await env.DB.prepare("SELECT banned, seen, photo FROM users WHERE id = ?").bind(user.id).first();
+      if (!me || me.banned) return new Response("banned", { status: 403 });
+      if (me.seen <= now - 300 || me.photo !== photo) {
+        await env.DB.prepare("UPDATE users SET seen = ?, photo = ? WHERE id = ? AND banned = 0 AND (seen <= ? OR photo IS NOT ?)").bind(now, photo, user.id, now - 300, photo).run();
+      }
 
       const section = ["goldState","goldStart","goldHit"].includes(action) ? "game" : action === "mine" ? "mining" : ["adStart","adDone","adBonus"].includes(action) ? "ads" : action === "daily" || action === "spin" ? "rewards" : action === "group" || Object.hasOwn(TASKS,action) ? "tasks" : "";
       const blocked = maintenance.split(",");
@@ -257,7 +261,7 @@ export default {
       if (["goldState","goldStart","goldHit"].includes(action)) return goldRush(env,user.id,body);
       let notice = "", levelUp = null, spin = null;
       // رقم الوحدة الإعلانية يحطو الأدمن بالأمر /ads
-      const adBlock = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'ads'").first())?.value || "";
+      const adBlock = settings.ads || "";
       if (action === "mine") {
         // نحسبو المكافأة إذا كمل الوقت (مرة وحدة برك)
         const claim = await env.DB.prepare(
@@ -316,7 +320,7 @@ export default {
 
       if (action === "mine") await payReferrer(env,user.id);
       const read = () => env.DB.prepare(
-        "SELECT name, points, started, friends, cycles, daily, done, lv, streak, spun, ad_day, ad_count, ad_bonus_day FROM users WHERE id = ?"
+        "SELECT name, points, started, friends, cycles, daily, done, lv, streak, spun, ad_day, ad_count, ad_bonus_day, season_base FROM users WHERE id = ?"
       ).bind(user.id).first();
       let row = await read();
       // جائزة المستوى تتعطى مرة وحدة لكل مستوى
@@ -360,7 +364,7 @@ export default {
         top = (await env.DB.prepare(
           "SELECT name, photo, points - season_base AS score FROM users WHERE banned = 0 ORDER BY score DESC, id LIMIT 20"
         ).all()).results;
-        const mine = (await env.DB.prepare("SELECT points - season_base AS score FROM users WHERE id = ?").bind(user.id).first()).score;
+        const mine = row.points - row.season_base;
         rank = (await env.DB.prepare(
           "SELECT COUNT(*) + 1 AS r FROM users WHERE banned = 0 AND (points - season_base > ? OR (points - season_base = ? AND id < ?))"
         ).bind(mine, mine, user.id).first()).r;
