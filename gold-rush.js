@@ -17,7 +17,7 @@ export function move(s,i,now,tick){
  s.tiles[i]=pick(s.level);
  if(!s.tiles.some(t=>t===1||t===3))s.tiles[(i+4)%9]=1;
  let reward=0;
- if(!s.lives||s.level>=10&&s.score>=target(s.level)){s.lives=0;s.lockUntil=now+86400000;reward=s.level*10;}
+ if(!s.lives||s.level>=10&&s.score>=target(s.level)){s.lives=0;s.lockUntil=now+14400000;reward=s.level*10;}
  else if(s.score>=target(s.level)){s.ready=true;}
  return {state:s,reward,hit:t};
 }
