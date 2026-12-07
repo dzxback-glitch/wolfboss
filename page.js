@@ -885,6 +885,15 @@ nav button:focus-visible{outline:2px solid var(--wb-gold)}
 #game .gameTile b{font-size:10px;overflow-wrap:anywhere}
 #game .gameTile small{font-size:9px}
 #game .hubFoot{font-size:9px;margin:6px 0}
+#game .arcadeHero{padding:7px 12px}
+#game .arcadeHero h2{font-size:21px}
+#game .arcadeGold .goldArt{height:auto;aspect-ratio:3/2}
+#game .arcadeGold .goldArt img{object-fit:contain;object-position:center}
+#game .arcadeGold .goldArt:after{display:none}
+#game .arcadeGold .goldCopy{display:grid;gap:6px;padding:8px 12px;text-align:center}
+#game .arcadeGold .goldPlay{display:block;width:100%;box-sizing:border-box;text-align:center;padding:10px}
+#game .gameTile{background:radial-gradient(ellipse at top,#33281a,#15161a 75%);border-color:#bda16a44}
+#game .hubFoot{display:none}
 </style>
 </head>
 <body data-page="home">
@@ -949,7 +958,7 @@ nav button:focus-visible{outline:2px solid var(--wb-gold)}
 </section>
 
 <section class="page" id="game">
-<div class="arcadeHero"><div><small class="arcadeEyebrow">WOLFBOSS / ARCADE</small><h2>THE GAME</h2><p>PLAY · EARN · LEVEL UP</p></div><span class="arcadeCount">01<br><small>GAME</small></span></div><button class="goldFeature arcadeGold" onclick="openGoldRush()"><div class="goldArt"><img src="https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/gold-wolf.png" alt="WolfBoss Gold Rush" decoding="async"><span class="featureTag">FEATURED GAME</span><div class="arcadeArtTitle"><small>01 / MINING CHALLENGE</small><strong>GOLD RUSH</strong></div></div><div class="goldCopy"><div class="arcadeMeta"><span>Find gold. Earn WB.</span><small>3 LIVES · 10 LEVELS</small></div><b class="goldPlay">PLAY NOW <span aria-hidden="true">▶</span></b></div></button><div class="arcadeMore"><b>COMING NEXT</b><small>New challenges in development</small></div><div class="gameTiles"><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8l35 35-6 6L6 14V8zM52 8L17 43l6 6 35-35V8zM11 40l13 13M40 53l13-13"/></svg><b data-t="gameSlotOne"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M8 24l12-14h24l12 14-24 31zM8 24h48M20 10l12 45 12-45"/></svg><b data-t="gameSlotTwo"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8h40v48H12zM19 15h26v21H19zM20 45h12M26 39v12M42 45h3"/></svg><b data-t="gameSlotThree"></b><small data-t="soon"></small></div></div><p class="hubFoot" data-t="gameNote"></p></section>
+<div class="arcadeHero"><div><small class="arcadeEyebrow">WOLFBOSS / ARCADE</small><h2>THE GAME</h2><p>PLAY · EARN · LEVEL UP</p></div><span class="arcadeCount">01<br><small>GAME</small></span></div><button class="goldFeature arcadeGold" onclick="openGoldRush()"><div class="goldArt"><img src="https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/gold-rush-new.png" alt="WolfBoss Gold Rush" decoding="async"></div><div class="goldCopy"><div class="arcadeMeta"><small>3 LIVES · 10 LEVELS</small></div><b class="goldPlay">PLAY NOW <span aria-hidden="true">▶</span></b></div></button><div class="arcadeMore"><b>COMING NEXT</b><small>New challenges in development</small></div><div class="gameTiles"><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8l35 35-6 6L6 14V8zM52 8L17 43l6 6 35-35V8zM11 40l13 13M40 53l13-13"/></svg><b data-t="gameSlotOne"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M8 24l12-14h24l12 14-24 31zM8 24h48M20 10l12 45 12-45"/></svg><b data-t="gameSlotTwo"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8h40v48H12zM19 15h26v21H19zM20 45h12M26 39v12M42 45h3"/></svg><b data-t="gameSlotThree"></b><small data-t="soon"></small></div></div><p class="hubFoot" data-t="gameNote"></p></section>
 <section class="page" id="profile">
   <div class="profileTop"><h3 data-t="profileTitle"></h3><button id="profileBack" data-t="backHome"></button></div>
 <div class="profileHero"><div class="profileIdentity"><div class="profilePortrait"><span id="profileInitial">🐺</span><img id="profilePhoto" alt="" referrerpolicy="no-referrer" hidden></div><div class="profileIdentityText"><b id="profileName">—</b><small id="profileLevel">—</small></div></div><div class="profileBalance"><small data-t="profilePoints"></small><strong><bdi id="profileWB">0</bdi> <span>WB</span></strong></div><div class="profileTrack"><i id="profileProgress"></i></div><small id="profileProgressText"></small></div>
