@@ -624,6 +624,40 @@ button:focus-visible{outline:2px solid #f2d38d;outline-offset:2px}
 @media(max-width:360px){#home .chips{padding:4px 6px}nav button[data-page=game]{margin-inline:1px}}
 @media(prefers-reduced-motion:reduce){button{transition:none!important}}
 
+
+/* Stage 2: compact dashboard composition */
+body[data-page=home] .score{position:relative;isolation:isolate;padding:8px 12px 6px;border:1px solid #c6a46b38;border-radius:16px;background:radial-gradient(ellipse at 50% 0,#35291980,transparent 75%),#111217;box-shadow:inset 0 1px 0 #ffffff0c}
+body[data-page=home] .score::before{content:"WB";position:absolute;left:12px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:29px;height:29px;border:1px solid #c6a46b88;border-radius:50%;font-size:9px;font-weight:700;color:#e9cc8b;background:#251e13}
+body[data-page=home] .score .gold{padding-inline:30px}
+body[data-page=home] .profile>.bar{height:5px;border-radius:8px}
+#home.on{grid-template-rows:minmax(0,1fr) auto auto auto;row-gap:3px}
+#home .chips{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;min-height:30px}
+#home .chips #status{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start}
+#home .chips #digPct{font-variant-numeric:tabular-nums;color:#f3d797}
+#home .cycle{height:6px;margin:0 0 5px;border-radius:8px;overflow:hidden}
+#home #wallet,#home #btn{min-height:48px;border-radius:13px}
+#home #wallet{border-color:#c6a46b55;background:#18171a}
+nav{border:1px solid #c6a46b30;border-radius:17px 17px 0 0;margin-inline:0;padding-inline:4px}
+nav button:not([data-page=game]).on{background:#d5b77912;border-radius:12px;color:#f3d797}
+nav button:not([data-page=game]).on svg{color:#f3d797}
+nav button.on::before{background:#e5c582}
+nav button svg{transition:transform .15s ease}
+nav button:active svg{transform:scale(.88)}
+#game .arcadeHero{padding:12px 10px}
+#game .arcadeHero h2{margin:4px 0;font-size:clamp(20px,5vw,26px);letter-spacing:2px}
+#game .arcadeHero p{margin:4px 0;font-size:10px;letter-spacing:1.5px}
+#game .goldFeature{transition:transform .16s ease}
+#game .goldFeature:active{transform:scale(.985)}
+#top .spot .who-name{font-weight:600}
+#top .me{border-radius:12px}
+#profile .profileHero{padding:12px}
+#profile .profileBalance{font-variant-numeric:tabular-nums}
+#profile .profileTabs button.selected{box-shadow:0 2px 8px #d5b77926}
+#friends .bonus{color:#f3d797;text-shadow:0 0 18px #d5b77933}
+#taskList .row{border-radius:12px}
+@media(max-height:650px){body[data-page=home] .score{padding-block:4px}#home #wallet,#home #btn{min-height:44px}#home .chips{min-height:26px}nav button[data-page=game]{min-height:44px}}
+@media(prefers-reduced-motion:reduce){nav button svg,#game .goldFeature{transition:none}}
+
 </style>
 </head>
 <body data-page="home">
