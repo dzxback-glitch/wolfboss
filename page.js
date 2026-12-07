@@ -966,6 +966,14 @@ nav button.on::before,nav button:not([data-page=game]).on::before{background:tra
 #home img.scene{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent!important}
 #home{-webkit-tap-highlight-color:transparent}
 #home img.scene::selection{background:transparent}
+/* Arcade final spacing and active navigation */
+nav button[data-page=game]:not(.on){background:transparent;color:#96979f;border-color:transparent;box-shadow:none;outline:none}
+nav button[data-page=game]:not(.on) svg{color:#96979f}
+#game .refCopy{padding:6px 6px 8px}
+#game .refMeta{margin:0 0 7px}
+#game .refArt img{pointer-events:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+#game .refGold{-webkit-tap-highlight-color:transparent}
+#game .refPlay{max-width:90%}
 </style>
 </head>
 <body data-page="home">
@@ -1031,7 +1039,7 @@ nav button.on::before,nav button:not([data-page=game]).on::before{background:tra
 
 <section class="page" id="game">
 <div class="refHero"><span class="refFlag"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 3l9 7h6l9-7-2 17-10 13L6 20zM4 3l8 15 4 15 4-15 8-15M8 15l5 3m11-3-5 3M13 25h6l-3 4z"/></svg></span><div><div class="refCrown">♛</div><strong>WOLFBOSS</strong><small>ARCADE</small><h2><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M8 4h16c4 0 6 5 7 13s-4 6-8 1H9c-4 5-9 7-8-1S4 4 8 4zM7 10h8m-4-4v8m11-5h2m2 4h2"/></svg> THE GAME</h2><p>PLAY · EARN · LEVEL UP</p></div><span class="refFlag"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 3l9 7h6l9-7-2 17-10 13L6 20zM4 3l8 15 4 15 4-15 8-15M8 15l5 3m11-3-5 3M13 25h6l-3 4z"/></svg></span></div>
-<button class="refGold" onclick="openGoldRush()"><div class="refArt"><img src="https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/gold-rush-new.png" alt="Gold Rush"><span class="refTag">01 / GOLD RUSH</span></div><div class="refCopy"><p>⚒ Find gold. Earn WB. ⚒</p><div class="refMeta"><span>♛ 10 Levels</span><span>▤ Big Rewards</span><span>▥ 1.4x Combo</span></div><b class="refPlay">▶ PLAY NOW</b></div></button>
+<button class="refGold" onclick="openGoldRush()"><div class="refArt"><img src="https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/gold-rush-new.png" alt="Gold Rush"><span class="refTag">01 / GOLD RUSH</span></div><div class="refCopy"><div class="refMeta"><span>♛ 10 Levels</span><span>▤ Big Rewards</span><span>▥ 1.4x Combo</span></div><b class="refPlay">▶ PLAY NOW</b></div></button>
 <div class="refMore"><i></i><b>MORE GAMES</b><i></i></div><div class="refTiles"><div class="refTile t0"><svg viewBox="0 0 32 32"><path d="M4 3l24 24-4 3L2 8zM28 3L4 27l4 3L30 8z"/></svg><b>WOLF ARENA</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div><div class="refTile t1"><svg viewBox="0 0 32 32"><path d="M16 2v8m0 12v8M2 16h8m12 0h8M16 6a10 10 0 1 0 0 20 10 10 0 1 0 0-20"/></svg><b>WOLF HUNT</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div><div class="refTile t2"><svg viewBox="0 0 32 32"><path d="M3 9l13-6 13 6v14l-13 6-13-6zM3 9l13 7 13-7M16 16v13M9 14v2m14-2v2"/></svg><b>LUCKY SPIN</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div></div></section>
 <section class="page" id="profile">
   <div class="profileTop"><h3 data-t="profileTitle"></h3><button id="profileBack" data-t="backHome"></button></div>
