@@ -658,6 +658,35 @@ nav button:active svg{transform:scale(.88)}
 @media(max-height:650px){body[data-page=home] .score{padding-block:4px}#home #wallet,#home #btn{min-height:44px}#home .chips{min-height:26px}nav button[data-page=game]{min-height:44px}}
 @media(prefers-reduced-motion:reduce){nav button svg,#game .goldFeature{transition:none}}
 
+
+/* Stage 3: detailed secondary screens and cinematic cards */
+#top .season{border:1px solid #b990504d;background:radial-gradient(ellipse at top,#3b2d19,#101116 75%);border-radius:16px;padding:10px}
+#podium .face{isolation:isolate}
+#podium .face::after{content:"";position:absolute;inset:-4px;border:1px solid var(--c);border-radius:50%;opacity:.55;pointer-events:none}
+#podium .first .face{filter:drop-shadow(0 0 9px #d5b77955)}
+#podium .step b{font-size:clamp(13px,4vw,18px);font-variant-numeric:tabular-nums}
+#top .me{box-shadow:inset 3px 0 #d5b779}
+#friends .duo .card{padding:12px 8px;background:linear-gradient(145deg,#272117,#111217);border-color:#d5b77935}
+#friends .duo .big{font-variant-numeric:tabular-nums;font-weight:700}
+#friends .linkRow #link{border-color:#d5b77955;background:#111217}
+#friends #copy{border-color:#d5b77955;color:#f3d797}
+#taskList .row{background:linear-gradient(110deg,#191a1e,#101116);border:1px solid #ffffff0c}
+#taskList .row.taskReady{background:linear-gradient(110deg,#302519,#151419);border-color:#d5b77977}
+#taskList .row.taskDone{background:linear-gradient(110deg,#15251d,#101915);border-color:#427c5c66}
+#taskList .taskIcon{border:1px solid #d5b77926;border-radius:10px}
+#taskList .actions{flex-shrink:0}
+#taskList .actions button{min-height:34px;border-radius:9px}
+#profile .profileBalance{padding:10px;border:1px solid #d5b77930;border-radius:12px;background:#090a0e66}
+#profile .profileBalance strong{color:#f3d797}
+#profile .purse,#profile .price{background:linear-gradient(135deg,#1b1c20,#101116);border-color:#d5b77926}
+#profileSwapPanel .box{border:1px solid #d5b77933;border-radius:12px;background:#111217}
+#game .goldArt{position:relative;isolation:isolate}
+#game .goldArt::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#10111699,transparent 45%);pointer-events:none}
+#game .goldFeature{background:linear-gradient(145deg,#292115,#101116)}
+#game .arcadeHero h2{color:#f3d797;text-shadow:0 2px 15px #d5b77933}
+#home.ripe #btn{box-shadow:0 0 18px #d5b77955}
+@media(max-width:360px){#taskList .row{gap:6px}#taskList .taskIcon{width:32px;height:32px}#podium{gap:4px}}
+
 </style>
 </head>
 <body data-page="home">
