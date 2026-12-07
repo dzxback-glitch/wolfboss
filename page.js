@@ -894,6 +894,37 @@ nav button:focus-visible{outline:2px solid var(--wb-gold)}
 #game .arcadeGold .goldPlay{display:block;width:100%;box-sizing:border-box;text-align:center;padding:10px}
 #game .gameTile{background:radial-gradient(ellipse at top,#33281a,#15161a 75%);border-color:#bda16a44}
 #game .hubFoot{display:none}
+ 
+#game{color:#f7e5ad;direction:ltr}
+#game .refHero{display:flex;align-items:center;justify-content:space-between;text-align:center;background:radial-gradient(ellipse at center,#292218,#080909 78%);border-bottom:1px solid #9e783c66;padding:3px 4px 8px;margin-bottom:7px}
+#game .refHero strong{font: bold clamp(16px,5vw,24px) Georgia,serif;color:#eee;letter-spacing:1px}
+#game .refHero small{display:block;letter-spacing:4px;color:#e6bd65;font-size:9px}
+#game .refCrown{font-size:20px;color:#efc76d;line-height:1}
+#game .refFlag{color:#b88b38;font-size:25px;background:linear-gradient(90deg,#080909,#282116,#080909);border:1px solid #795b2b;clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%);padding:12px 6px 18px}
+#game .refHero h2{font-size:clamp(20px,6vw,29px);font-style:italic;margin:7px 0 2px;color:#f1cb72;line-height:1}
+#game .refHero p{font-size:8px;letter-spacing:1.6px;margin:4px 0}
+#game .refGold{display:block;width:100%;padding:0;overflow:hidden;border:1px solid #d9a748;border-radius:15px;background:#0c0c0b;color:#f8e4ab;box-shadow:0 2px 8px #d99b3666;text-align:center}
+#game .refArt{position:relative;height:clamp(110px,23vh,260px);overflow:hidden}
+#game .refArt img{width:100%;height:100%;object-fit:cover;object-position:center 40%}
+#game .refArt:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 60%,#0c0c0b)}
+#game .refTag{position:absolute;z-index:1;left:10px;top:10px;border:1px solid #caa557;border-radius:5px;background:#090909bb;padding:4px 6px;font-size:10px}
+#game .refCopy{position:relative;margin-top:-18px;padding:0 8px 10px}
+#game .refCopy>strong{font:bold italic clamp(25px,8vw,38px) Georgia,serif;color:#f5c85c;text-shadow:0 2px #754307,0 0 9px #e9a62a}
+#game .refCopy p{font-size:11px;margin:4px 0 8px}
+#game .refMeta{display:flex;justify-content:center;gap:5px;margin-bottom:10px}
+#game .refMeta span{font-size:clamp(8px,2.4vw,11px);white-space:nowrap;border:1px solid #ffffff18;border-radius:20px;padding:5px 7px;background:#151515}
+#game .refPlay{display:block;width:52%;margin:auto;padding:10px 4px;border-radius:12px;color:#100b04;background:linear-gradient(#ffe49a,#bd790d);border:1px solid #ffdf85;box-shadow:0 0 12px #e8aa39;font-size:14px}
+#game .refMore{display:flex;align-items:center;gap:10px;justify-content:center;margin:12px 0 9px;color:#fff;font-size:15px}
+#game .refMore i{height:1px;flex:1;background:linear-gradient(90deg,transparent,#c7a45e,transparent)}
+#game .refTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#game .refTile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border:1px solid #ffffff24;border-radius:13px;background:radial-gradient(ellipse at top,#3a1714,#101111 75%);text-align:center}
+#game .refTile.t1{background:radial-gradient(ellipse at top,#153044,#101111 75%)}
+#game .refTile.t2{background:radial-gradient(ellipse at top,#351b47,#101111 75%)}
+#game .refTile svg{width:24px;height:24px;fill:none;stroke:#e6bc62;stroke-width:1.5;stroke-linejoin:round}
+#game .refTile.t2>svg:first-child{stroke:#e19bf6}
+#game .refTile b{font-size:clamp(9px,2.8vw,13px);color:white;white-space:nowrap}
+#game .refTile .refLock{width:16px;height:16px}
+#game .refTile small{font-size:8px;color:#e9c76d}
 </style>
 </head>
 <body data-page="home">
@@ -958,7 +989,9 @@ nav button:focus-visible{outline:2px solid var(--wb-gold)}
 </section>
 
 <section class="page" id="game">
-<div class="arcadeHero"><div><small class="arcadeEyebrow">WOLFBOSS / ARCADE</small><h2>THE GAME</h2><p>PLAY · EARN · LEVEL UP</p></div><span class="arcadeCount">01<br><small>GAME</small></span></div><button class="goldFeature arcadeGold" onclick="openGoldRush()"><div class="goldArt"><img src="https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/gold-rush-new.png" alt="WolfBoss Gold Rush" decoding="async"></div><div class="goldCopy"><div class="arcadeMeta"><small>3 LIVES · 10 LEVELS</small></div><b class="goldPlay">PLAY NOW <span aria-hidden="true">▶</span></b></div></button><div class="arcadeMore"><b>COMING NEXT</b><small>New challenges in development</small></div><div class="gameTiles"><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8l35 35-6 6L6 14V8zM52 8L17 43l6 6 35-35V8zM11 40l13 13M40 53l13-13"/></svg><b data-t="gameSlotOne"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M8 24l12-14h24l12 14-24 31zM8 24h48M20 10l12 45 12-45"/></svg><b data-t="gameSlotTwo"></b><small data-t="soon"></small></div><div class="gameTile"><svg viewBox="0 0 64 64"><path d="M12 8h40v48H12zM19 15h26v21H19zM20 45h12M26 39v12M42 45h3"/></svg><b data-t="gameSlotThree"></b><small data-t="soon"></small></div></div><p class="hubFoot" data-t="gameNote"></p></section>
+<div class="refHero"><span class="refFlag">♜</span><div><div class="refCrown">♛</div><strong>WOLFBOSS</strong><small>ARCADE</small><h2>♧ THE GAME</h2><p>PLAY · EARN · LEVEL UP</p></div><span class="refFlag">♜</span></div>
+<button class="refGold" onclick="openGoldRush()"><div class="refArt"><img src="https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/gold-rush-new.png" alt="Gold Rush"><span class="refTag">01 / GOLD RUSH</span></div><div class="refCopy"><strong>GOLD RUSH</strong><p>⚒ Find gold. Earn WB. ⚒</p><div class="refMeta"><span>♛ 10 Levels</span><span>▤ Big Rewards</span><span>▥ 1.4x Combo</span></div><b class="refPlay">▶ PLAY NOW</b></div></button>
+<div class="refMore"><i></i><b>MORE GAMES</b><i></i></div><div class="refTiles"><div class="refTile t0"><svg viewBox="0 0 32 32"><path d="M4 3l24 24-4 3L2 8zM28 3L4 27l4 3L30 8z"/></svg><b>WOLF ARENA</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div><div class="refTile t1"><svg viewBox="0 0 32 32"><path d="M16 2v8m0 12v8M2 16h8m12 0h8M16 6a10 10 0 1 0 0 20 10 10 0 1 0 0-20"/></svg><b>WOLF HUNT</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div><div class="refTile t2"><svg viewBox="0 0 32 32"><path d="M3 9l13-6 13 6v14l-13 6-13-6zM3 9l13 7 13-7M16 16v13M9 14v2m14-2v2"/></svg><b>LUCKY SPIN</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div></div></section>
 <section class="page" id="profile">
   <div class="profileTop"><h3 data-t="profileTitle"></h3><button id="profileBack" data-t="backHome"></button></div>
 <div class="profileHero"><div class="profileIdentity"><div class="profilePortrait"><span id="profileInitial">🐺</span><img id="profilePhoto" alt="" referrerpolicy="no-referrer" hidden></div><div class="profileIdentityText"><b id="profileName">—</b><small id="profileLevel">—</small></div></div><div class="profileBalance"><small data-t="profilePoints"></small><strong><bdi id="profileWB">0</bdi> <span>WB</span></strong></div><div class="profileTrack"><i id="profileProgress"></i></div><small id="profileProgressText"></small></div>
