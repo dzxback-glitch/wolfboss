@@ -746,6 +746,35 @@ nav button:not([data-page=game]) span{font-size:10px}
 #friends .duo .big{font-size:clamp(22px,6vw,30px)}
 @media(prefers-reduced-motion:reduce){#home.working::before{animation:none}}
 
+
+/* Compact premium detail pass */
+#tasks>h3,#friends>h3{display:flex;align-items:center;gap:9px;text-align:start;margin:8px 0 12px}
+#tasks>h3::before,#friends>h3::before{content:"";width:4px;height:18px;border-radius:4px;background:#d5b779;flex:none}
+#tasks .taskSection{margin:10px 0 5px;text-transform:uppercase;letter-spacing:.7px}
+#tasks .row,#tasks .ads{border-inline-start:2px solid #a88b5044}
+#tasks .taskReady{border-inline-start-color:#e5c477}
+#tasks .taskDone{border-inline-start-color:#75a78a}
+#game .arcadeHero{position:relative;overflow:hidden;background:linear-gradient(115deg,#15161b,#33291c 50%,#15161b)}
+#game .arcadeEmblem{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid #d5b77977;border-radius:9px;transform:rotate(45deg);color:#f1d18b}
+#game .featureTag{background:#101114e8;border:1px solid #d5b77977;border-radius:5px;padding:4px 7px}
+#game .goldPlay{white-space:nowrap;font-size:10px;padding:8px 9px}
+#game .gameTiles{gap:6px}
+#game .gameTile{border:1px dashed #d5b77938;background:#121318;border-radius:12px}
+#friends .hero{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#58401f,#17181c 72%);border:1px solid #d5b77955}
+#friends .bonus{font-variant-numeric:tabular-nums;text-shadow:0 0 20px #d5b77944}
+#friends .steps{display:grid;gap:6px}
+#friends .steps li{display:flex;align-items:center;gap:9px;text-align:start}
+#friends .steps li i{flex:none;border:1px solid #d5b77966;background:#211b13;color:#f2d18b}
+#friends .linkRow{border:1px dashed #d5b77955;border-radius:12px;padding:5px}
+#top .season{background:linear-gradient(115deg,#15161a,#302619,#15161a);border-color:#d5b77955}
+#top #timer{font-variant-numeric:tabular-nums;letter-spacing:1px}
+#top .me{border:1px solid #d5b77988;background:linear-gradient(100deg,#292117,#141519)}
+#profile .profilePortrait{box-shadow:0 0 0 3px #d5b77922}
+#profile .profileTabs{gap:4px}
+#profile .profileTabs button{transition:background .15s,color .15s}
+nav button[aria-current="page"] span{font-weight:700}
+@media(prefers-reduced-motion:reduce){#profile .profileTabs button{transition:none}}
+
 </style>
 </head>
 <body data-page="home">
