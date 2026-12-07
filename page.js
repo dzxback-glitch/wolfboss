@@ -719,6 +719,33 @@ body[data-page=home] .score #points{font-size:clamp(28px,5.8vh,40px)}
 nav button svg,nav button[data-page=game] svg,nav button[data-page=game].on svg{width:22px;height:22px}
 nav button:not([data-page=game]) span{font-size:10px}
 
+
+/* Layout refresh: preserve existing wolf and compact mobile geometry */
+#home.on{position:relative;isolation:isolate}
+#home.on::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,#d5b77916,transparent 65%)}
+#home.working::before{animation:ambientWB 5s ease-in-out infinite}
+@keyframes ambientWB{50%{opacity:.35}}
+#taskList .row .grow{min-width:0}
+#taskList .mini{height:5px;border-radius:6px;background:#343027;overflow:hidden;margin-top:5px}
+#taskList .mini i{display:block;height:100%;background:linear-gradient(90deg,#a57b38,#f1d18b);border-radius:6px}
+#taskList .taskDone .mini i{background:#83b89a}
+#taskList .taskState{font-size:10px;line-height:1.2}
+#game .arcadeCards{display:grid;gap:8px}
+#game .goldFeature{margin:0;position:relative}
+#game .goldCopy{padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+#game .goldCopy strong,#game .goldCopy span{grid-column:1}
+#game .goldPlay{grid-column:2;grid-row:1/3;align-self:center}
+#top #podium .step{position:relative;border-bottom:4px solid var(--c);box-shadow:inset 0 3px 0 #ffffff12,0 5px 0 #08090b,0 8px 12px #0008}
+#top .line{background:#141519;border:1px solid #ffffff0d;border-radius:10px;margin:4px 0;padding:7px}
+#profile .profileHero{position:relative;overflow:hidden;background:linear-gradient(125deg,#3b2c19,#16171b 48%,#0d0e12)}
+#profile .profileHero::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(125deg,transparent 0 24px,#d5b77906 24px 25px)}
+#profile .profileIdentity,#profile .profileBalance{position:relative}
+#profile .profileIdentity{padding-bottom:8px;border-bottom:1px solid #d5b77930}
+#friends .duo .card{position:relative;overflow:hidden;border-top:2px solid #d5b77977}
+#friends .duo .card small{display:block;line-height:1.3}
+#friends .duo .big{font-size:clamp(22px,6vw,30px)}
+@media(prefers-reduced-motion:reduce){#home.working::before{animation:none}}
+
 </style>
 </head>
 <body data-page="home">
@@ -1537,7 +1564,7 @@ function render(d) {
     actions.append(b);
     if (t.goal > 1) {
       const track = el("div", "mini"), part = el("i", "");
-      part.style.width = t.have * 100 / t.goal + "%";
+      part.style.width = Math.max(0, Math.min(100, t.have * 100 / t.goal)) + "%";
       track.append(part);
       info.append(track);
     }
