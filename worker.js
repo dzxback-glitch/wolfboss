@@ -42,10 +42,14 @@ const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 async function getUser(initData, token) {
   const p = new URLSearchParams(initData);
   const hash = p.get("hash");
+  if (!hash || !/^[a-f0-9]{64}$/.test(hash) || new Set(p.keys()).size !== [...p.keys()].length) return null;
   p.delete("hash");
   const text = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
   const secret = await hmac(enc.encode("WebAppData"), token);
-  if (hex(await hmac(secret, text)) !== hash) return null;
+  const expected = hex(await hmac(secret, text));
+  let mismatch = 0;
+  for (let i = 0; i < 64; i++) mismatch |= expected.charCodeAt(i) ^ hash.charCodeAt(i);
+  if (mismatch) return null;
   if (Date.now() / 1000 - Number(p.get("auth_date")) > 86400) return null;
   return JSON.parse(p.get("user"));
 }
