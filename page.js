@@ -702,6 +702,23 @@ nav button:active svg{transform:scale(.88)}
 nav button:focus-visible{outline-offset:-2px}
 @media(max-width:360px){.miningDial{width:22px;height:22px}.miningDial i{width:16px;height:16px}.miningDial i::after{inset:5px}}
 @media(prefers-reduced-motion:reduce){#home.working .miningDial i::after,#home.ripe #btn{animation:none}}
+
+/* Home refinements based on the actual Telegram screenshot */
+body[data-page=home] .score::before{display:none}
+body[data-page=home] .score .gold{padding-inline:0}
+body[data-page=home] .score{padding:5px 10px}
+body[data-page=home] .score #points{font-size:clamp(28px,5.8vh,40px)}
+#home .scene{background:radial-gradient(ellipse at center,#3b2c17,#08090c 75%)}
+#home .scene rect[fill="url(#cold)"],#home .scene rect[fill="url(#hot)"]{opacity:.22}
+#home .scene{filter:drop-shadow(0 3px 12px #c69b4026)}
+#home .cycle{height:9px;padding:1px;background:#28231b;border:1px solid #b9944c55}
+#home .cycle::after{display:none}
+#home .cycle i{background:linear-gradient(90deg,#b78a3c,#ffe2a0);box-shadow:0 0 7px #d5b77966}
+#home.working #btn:disabled{color:#f4d899;background:#19181a;border-color:#b9944c66;text-shadow:0 0 8px #d5b77933}
+#home .miningDial{display:grid;visibility:visible;flex-shrink:0}
+nav button svg,nav button[data-page=game] svg,nav button[data-page=game].on svg{width:22px;height:22px}
+nav button:not([data-page=game]) span{font-size:10px}
+
 </style>
 </head>
 <body data-page="home">
