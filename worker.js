@@ -17,7 +17,7 @@ const TASKS = {
   friends5: { bit: 8, col: "friends", goal: 5, reward: 80 },
   friends10: { bit: 16, col: "friends", goal: 10, reward: 150 },
 };
-const ICON = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/icon.png?v=3";
+const ICON = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/icon.png?v=4";
 // المستويات: كل مستوى يطلب ضعف اللي قبلو، والجائزة تتضاعف
 const MAX_LEVEL = 10;
 const need = (level) => 500 * (2 ** (level - 1) - 1); // 0, 500, 1500, 3500...
@@ -72,7 +72,7 @@ const tg = (env, method, body) =>
 // صاحبك يتحسب غير كي يكمل أول حفر (باش نقصو الغش)
 async function payReferrer(env,id){ return payReferrerAtomic(env,id,REF_REWARD,REF_MAX); }
 
-const BANNER = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/banner.png?v=3";
+const BANNER = "https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/banner.png?v=4";
 
 async function welcome(env, msg) {
   const name = String(msg.from.first_name || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
