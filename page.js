@@ -856,6 +856,7 @@ nav button:focus-visible{outline:2px solid var(--wb-gold)}
 @keyframes wbFallbackMotion{0%,100%{transform:scale(1)}50%{transform:scale(1.035) translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){#home .scene.wolfFallback{animation:none}}
 #home .scene.wolfMotionOverride.wolfFallback{animation:wbFallbackMotion 4s ease-in-out infinite!important;transform-origin:50% 65%}
+.wolfMotionRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:8px 12px;border:1px solid #343027;border-radius:12px;background:#17181c;color:#e5c47e;font-size:12px}.wolfMotionRow select{background:#202126;color:#f3f0e8;border:1px solid #55482e;border-radius:7px;padding:5px 12px;font:inherit}
 </style>
 </head>
 <body data-page="home">
@@ -924,7 +925,7 @@ nav button:focus-visible{outline:2px solid var(--wb-gold)}
 <section class="page" id="profile">
   <div class="profileTop"><h3 data-t="profileTitle"></h3><button id="profileBack" data-t="backHome"></button></div>
 <div class="profileHero"><div class="profileIdentity"><div class="profilePortrait"><span id="profileInitial">🐺</span><img id="profilePhoto" alt="" referrerpolicy="no-referrer" hidden></div><div class="profileIdentityText"><b id="profileName">—</b><small id="profileLevel">—</small></div></div><div class="profileBalance"><small data-t="profilePoints"></small><strong><bdi id="profileWB">0</bdi> <span>WB</span></strong></div><div class="profileTrack"><i id="profileProgress"></i></div><small id="profileProgressText"></small></div>
-<div class="profileTabs" role="group"><button class="selected" data-profile-tab="wallet" data-t="purse"></button><button data-profile-tab="swap" data-t="swap"></button><button data-profile-tab="withdraw" data-t="withdrawTitle"></button></div><div id="profileWalletPanel">
+<div class="wolfMotionRow"><label for="wolfMotionSetting">Wolf motion</label><select id="wolfMotionSetting"><option value="auto">Auto</option><option value="on">On</option><option value="off">Off</option></select></div><div class="profileTabs" role="group"><button class="selected" data-profile-tab="wallet" data-t="purse"></button><button data-profile-tab="swap" data-t="swap"></button><button data-profile-tab="withdraw" data-t="withdrawTitle"></button></div><div id="profileWalletPanel">
   <div class="card price">
     <span class="coinG"><svg viewBox="0 0 64 64" role="img" aria-label="GRAM"><path fill="#30A1F5" d="M32 3 59 22 48 59H16L5 22Z"/><path fill="#fff" d="M32 14 37.2 26.8 50 32 37.2 37.2 32 50 26.8 37.2 14 32 26.8 26.8Z"/></svg></span>
     <div class="grow"><b>GRAM</b><small data-t="priceLabel"></small></div>
@@ -1806,21 +1807,12 @@ wolfArt.onclick=()=>{wolfFx("wolfTap");buzz("tap");};
 wolfArt.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();wolfArt.click();}};
 let wolfPreference="auto";try{wolfPreference=localStorage.getItem("wbWolfMotion")||"auto";}catch(e){}
 const wolfMotionEnabled=wolfPreference==="on"||(wolfPreference!=="off"&&!still);
-const wolfDiag={version:"wolf-diag-45",reducedMotion:still,preference:wolfPreference,webgl:"not started",fps:0,error:""};
-let wolfDiagFrames=0,wolfDiagLast=performance.now();
-const wolfDiagButton=document.createElement("button");
-wolfDiagButton.textContent="Wolf diagnostic";
-wolfDiagButton.style.cssText="position:absolute;top:4px;right:4px;z-index:5;font-size:10px;padding:4px;background:#191919;color:#e5c47e;border:1px solid #d4af60;border-radius:5px";
-wolfArt.parentElement.append(wolfDiagButton);
-const wolfMotionButton=document.createElement("button");
-wolfMotionButton.textContent="Motion: "+wolfPreference.toUpperCase();
-wolfMotionButton.style.cssText=wolfDiagButton.style.cssText+"right:auto;left:4px";
-wolfMotionButton.onclick=()=>{const next=wolfPreference==="auto"?"on":wolfPreference==="on"?"off":"auto";try{localStorage.setItem("wbWolfMotion",next);location.reload();}catch(e){alert("Motion preference could not be saved.");}};
-wolfArt.parentElement.append(wolfMotionButton);
+const wolfMotionButton=document.getElementById("wolfMotionSetting");
+wolfMotionButton.value=wolfPreference;
+wolfMotionButton.onchange=()=>{try{localStorage.setItem("wbWolfMotion",wolfMotionButton.value);location.reload();}catch(e){wolfMotionButton.value=wolfPreference;alert("Motion preference could not be saved.");}};
 if(wolfPreference==="on")wolfArt.classList.add("wolfMotionOverride");
-wolfDiagButton.onclick=()=>{const report=JSON.stringify(wolfDiag,null,2);const panel=document.createElement("pre");panel.textContent=report;panel.style.cssText="position:fixed;inset:20% 5% auto;z-index:2147483647;background:#111;color:#fff;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto";panel.onclick=()=>panel.remove();document.body.append(panel);};
 function initWolfMesh(){
- if(!wolfMotionEnabled){wolfDiag.webgl="skipped: motion disabled";return;}
+ if(!wolfMotionEnabled)return;
  const canvas=document.createElement("canvas");
  canvas.setAttribute("aria-hidden","true");
  canvas.style.cssText="position:absolute;pointer-events:none;opacity:0;z-index:1";
@@ -1829,7 +1821,7 @@ function initWolfMesh(){
  parent.append(canvas);
  const fallback=()=>{canvas.style.opacity="0";wolfArt.classList.add("wolfFallback");};
  try{
- const g=canvas.getContext("webgl",{alpha:false,antialias:false});if(!g){wolfDiag.webgl="unavailable";fallback();return;}wolfDiag.webgl="context created";
+ const g=canvas.getContext("webgl",{alpha:false,antialias:false});if(!g){fallback();return;}
  const shader=(type,src)=>{const s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));return s;};
  const p=g.createProgram();
  g.attachShader(p,shader(g.VERTEX_SHADER,"attribute vec2 uv;varying mediump vec2 v;uniform vec2 look;uniform mediump float time;void main(){v=uv;vec2 q=uv;float head=exp(-pow(abs((uv.x-.5)/.30),4.)-pow(abs((uv.y-.38)/.29),4.));float body=exp(-pow(abs((uv.x-.5)/.43),4.)-pow(abs((uv.y-.77)/.25),4.));float edge=sin(uv.x*3.14159)*sin(uv.y*3.14159);float neck=exp(-pow(abs((uv.y-.53)/.22),4.));q.x+=edge*(head*look.x*.065+neck*look.x*(uv.y-.48)*.018);q.y+=edge*(head*look.y*.045+body*sin(time*1.35)*.012+head*look.x*(uv.x-.5)*.018);gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0.,1.);}"));
@@ -1840,12 +1832,15 @@ function initWolfMesh(){
  const tex=g.createTexture();g.bindTexture(g.TEXTURE_2D,tex);for(const k of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,k,g.LINEAR);for(const k of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);
  const u=g.getUniformLocation(p,"look"),v=g.getUniformLocation(p,"time"),glow=g.getUniformLocation(p,"glow"),crop=g.getUniformLocation(p,"crop");
  let last=0,x=0,y=0,lost=false,wasMining=false,mineAt=-100;
- canvas.addEventListener("webglcontextlost",()=>{lost=true;wolfDiag.webgl="context lost";fallback();});
+ canvas.addEventListener("webglcontextlost",()=>{lost=true;fallback();});
+ let raf=0,loaded=false;
+ const requestNext=()=>{if(loaded&&!lost&&!raf&&!document.hidden&&$("home").classList.contains("on"))raf=requestAnimationFrame(frame);};
+ const resume=()=>{if(document.hidden||!$("home").classList.contains("on")){if(raf)cancelAnimationFrame(raf);raf=0;last=0;}else requestNext();};
+ new MutationObserver(resume).observe($("home"),{attributes:true,attributeFilter:["class"]});document.addEventListener("visibilitychange",resume);
  function frame(ms){
- if(lost)return;requestAnimationFrame(frame);
- if(document.hidden||!$("home").classList.contains("on")){last=ms;return;}
+ raf=0;if(lost||document.hidden||!$("home").classList.contains("on"))return;requestNext();
  if(ms-last<32)return;
- const dt=Math.min(.05,(ms-last)/1000);last=ms;wolfTime+=dt;
+ const dt=last?Math.min(.05,(ms-last)/1000):.032;last=ms;wolfTime+=dt;
  const w=wolfArt.clientWidth,h=wolfArt.clientHeight;if(!w||!h)return;
  const rect=wolfArt.getBoundingClientRect(),pr=parent.getBoundingClientRect();canvas.style.left=(rect.left-pr.left-parent.clientLeft+parent.scrollLeft)+"px";canvas.style.top=(rect.top-pr.top-parent.clientTop+parent.scrollTop)+"px";canvas.style.width=w+"px";canvas.style.height=h+"px";
  const cw=Math.min(720,Math.round(w*1.5)),ch=Math.round(cw*h/w);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
@@ -1858,11 +1853,11 @@ function initWolfMesh(){
  const ax=glance*.48,ay=Math.sin(t*.7)*.06+nod*.5+(miningNow?mine*.35:0)-reward*.65;
  x+=(ax-x)*(1-Math.exp(-dt*3.5));y+=(ay-y)*(1-Math.exp(-dt*3.5));
  g.viewport(0,0,cw,ch);g.uniform2f(u,x,y);g.uniform1f(v,t);g.uniform1f(glow,(miningNow?.14+.1*Math.sin(t*1.8):0)+reward*.8);g.drawArrays(g.TRIANGLES,0,a.length/2);
- const err=g.getError();if(err===g.NO_ERROR){canvas.style.opacity="1";wolfArt.classList.remove("wolfFallback");wolfDiag.webgl="rendering";wolfDiagFrames++;if(ms-wolfDiagLast>=1000){wolfDiag.fps=Math.round(wolfDiagFrames*1000/(ms-wolfDiagLast));wolfDiagFrames=0;wolfDiagLast=ms;}}else{wolfDiag.error="GL error "+err;fallback();}
+ if(g.getError()===g.NO_ERROR){canvas.style.opacity="1";wolfArt.classList.remove("wolfFallback");}else fallback();
  }
- const load=()=>{try{g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,wolfArt);requestAnimationFrame(frame);}catch(e){wolfDiag.error=String(e);wolfDiag.webgl="failed";fallback();}};
+ const load=()=>{try{g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,wolfArt);loaded=true;requestNext();}catch(e){fallback();}};
  if(wolfArt.complete&&wolfArt.naturalWidth)load();else wolfArt.addEventListener("load",load,{once:true});
- }catch(e){wolfDiag.error=String(e);wolfDiag.webgl="failed";fallback();}
+ }catch(e){fallback();}
 }
 initWolfMesh();
 
