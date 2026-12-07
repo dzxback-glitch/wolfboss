@@ -1803,8 +1803,15 @@ function wolfFx(kind){if(kind==="wolfReward")wolfEvent=wolfTime;else wolfTapAt=w
 wolfArt.setAttribute("role","button");wolfArt.tabIndex=0;
 wolfArt.onclick=()=>{wolfFx("wolfTap");buzz("tap");};
 wolfArt.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();wolfArt.click();}};
+const wolfDiag={version:"wolf-diag-44",reducedMotion:still,webgl:"not started",fps:0,error:""};
+let wolfDiagFrames=0,wolfDiagLast=performance.now();
+const wolfDiagButton=document.createElement("button");
+wolfDiagButton.textContent="Wolf diagnostic";
+wolfDiagButton.style.cssText="position:absolute;top:4px;right:4px;z-index:5;font-size:10px;padding:4px;background:#191919;color:#e5c47e;border:1px solid #d4af60;border-radius:5px";
+wolfArt.parentElement.append(wolfDiagButton);
+wolfDiagButton.onclick=()=>{const report=JSON.stringify(wolfDiag,null,2);const panel=document.createElement("pre");panel.textContent=report;panel.style.cssText="position:fixed;inset:20% 5% auto;z-index:2147483647;background:#111;color:#fff;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto";panel.onclick=()=>panel.remove();document.body.append(panel);};
 function initWolfMesh(){
- if(still)return;
+ if(still){wolfDiag.webgl="skipped: reduced motion";return;}
  const canvas=document.createElement("canvas");
  canvas.setAttribute("aria-hidden","true");
  canvas.style.cssText="position:absolute;pointer-events:none;opacity:0;z-index:1";
@@ -1813,7 +1820,7 @@ function initWolfMesh(){
  parent.append(canvas);
  const fallback=()=>{canvas.style.opacity="0";wolfArt.classList.add("wolfFallback");};
  try{
- const g=canvas.getContext("webgl",{alpha:false,antialias:false});if(!g){fallback();return;}
+ const g=canvas.getContext("webgl",{alpha:false,antialias:false});if(!g){wolfDiag.webgl="unavailable";fallback();return;}wolfDiag.webgl="context created";
  const shader=(type,src)=>{const s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));return s;};
  const p=g.createProgram();
  g.attachShader(p,shader(g.VERTEX_SHADER,"attribute vec2 uv;varying mediump vec2 v;uniform vec2 look;uniform mediump float time;void main(){v=uv;vec2 q=uv;float head=exp(-pow(abs((uv.x-.5)/.30),4.)-pow(abs((uv.y-.38)/.29),4.));float body=exp(-pow(abs((uv.x-.5)/.43),4.)-pow(abs((uv.y-.77)/.25),4.));float edge=sin(uv.x*3.14159)*sin(uv.y*3.14159);float neck=exp(-pow(abs((uv.y-.53)/.22),4.));q.x+=edge*(head*look.x*.065+neck*look.x*(uv.y-.48)*.018);q.y+=edge*(head*look.y*.045+body*sin(time*1.35)*.012+head*look.x*(uv.x-.5)*.018);gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0.,1.);}"));
@@ -1824,7 +1831,7 @@ function initWolfMesh(){
  const tex=g.createTexture();g.bindTexture(g.TEXTURE_2D,tex);for(const k of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,k,g.LINEAR);for(const k of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);
  const u=g.getUniformLocation(p,"look"),v=g.getUniformLocation(p,"time"),glow=g.getUniformLocation(p,"glow"),crop=g.getUniformLocation(p,"crop");
  let last=0,x=0,y=0,lost=false,wasMining=false,mineAt=-100;
- canvas.addEventListener("webglcontextlost",()=>{lost=true;fallback();});
+ canvas.addEventListener("webglcontextlost",()=>{lost=true;wolfDiag.webgl="context lost";fallback();});
  function frame(ms){
  if(lost)return;requestAnimationFrame(frame);
  if(document.hidden||!$("home").classList.contains("on")){last=ms;return;}
@@ -1842,11 +1849,11 @@ function initWolfMesh(){
  const ax=glance*.48,ay=Math.sin(t*.7)*.06+nod*.5+(miningNow?mine*.35:0)-reward*.65;
  x+=(ax-x)*(1-Math.exp(-dt*3.5));y+=(ay-y)*(1-Math.exp(-dt*3.5));
  g.viewport(0,0,cw,ch);g.uniform2f(u,x,y);g.uniform1f(v,t);g.uniform1f(glow,(miningNow?.14+.1*Math.sin(t*1.8):0)+reward*.8);g.drawArrays(g.TRIANGLES,0,a.length/2);
- if(g.getError()===g.NO_ERROR){canvas.style.opacity="1";wolfArt.classList.remove("wolfFallback");}else fallback();
+ const err=g.getError();if(err===g.NO_ERROR){canvas.style.opacity="1";wolfArt.classList.remove("wolfFallback");wolfDiag.webgl="rendering";wolfDiagFrames++;if(ms-wolfDiagLast>=1000){wolfDiag.fps=Math.round(wolfDiagFrames*1000/(ms-wolfDiagLast));wolfDiagFrames=0;wolfDiagLast=ms;}}else{wolfDiag.error="GL error "+err;fallback();}
  }
- const load=()=>{try{g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,wolfArt);requestAnimationFrame(frame);}catch(e){fallback();}};
+ const load=()=>{try{g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,wolfArt);requestAnimationFrame(frame);}catch(e){wolfDiag.error=String(e);wolfDiag.webgl="failed";fallback();}};
  if(wolfArt.complete&&wolfArt.naturalWidth)load();else wolfArt.addEventListener("load",load,{once:true});
- }catch(e){fallback();}
+ }catch(e){wolfDiag.error=String(e);wolfDiag.webgl="failed";fallback();}
 }
 initWolfMesh();
 
