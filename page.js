@@ -851,6 +851,10 @@ nav button:focus-visible{outline:2px solid var(--wb-gold)}
 
 
 #home .scene,#home.working .scene,#home.ripe .scene{animation:none;transform:none;will-change:auto}
+
+#home .scene.wolfFallback{animation:wbFallbackMotion 4s ease-in-out infinite;transform-origin:50% 65%}
+@keyframes wbFallbackMotion{0%,100%{transform:scale(1)}50%{transform:scale(1.035) translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){#home .scene.wolfFallback{animation:none}}
 </style>
 </head>
 <body data-page="home">
@@ -1807,12 +1811,12 @@ function initWolfMesh(){
  const parent=wolfArt.parentElement;
  if(getComputedStyle(parent).position==="static")parent.style.position="relative";
  parent.append(canvas);
- const fallback=()=>{canvas.style.opacity="0";};
+ const fallback=()=>{canvas.style.opacity="0";wolfArt.classList.add("wolfFallback");};
  try{
- const g=canvas.getContext("webgl",{alpha:false,antialias:false});if(!g)return;
+ const g=canvas.getContext("webgl",{alpha:false,antialias:false});if(!g){fallback();return;}
  const shader=(type,src)=>{const s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s));return s;};
  const p=g.createProgram();
- g.attachShader(p,shader(g.VERTEX_SHADER,"attribute vec2 uv;varying mediump vec2 v;uniform vec2 look;uniform mediump float time;void main(){v=uv;vec2 q=uv;float head=exp(-pow(abs((uv.x-.5)/.30),4.)-pow(abs((uv.y-.38)/.29),4.));float body=exp(-pow(abs((uv.x-.5)/.43),4.)-pow(abs((uv.y-.77)/.25),4.));float edge=sin(uv.x*3.14159)*sin(uv.y*3.14159);float neck=exp(-pow(abs((uv.y-.53)/.22),4.));q.x+=edge*(head*look.x*.025+neck*look.x*(uv.y-.48)*.018);q.y+=edge*(head*look.y*.018+body*sin(time*1.35)*.004+head*look.x*(uv.x-.5)*.018);gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0.,1.);}"));
+ g.attachShader(p,shader(g.VERTEX_SHADER,"attribute vec2 uv;varying mediump vec2 v;uniform vec2 look;uniform mediump float time;void main(){v=uv;vec2 q=uv;float head=exp(-pow(abs((uv.x-.5)/.30),4.)-pow(abs((uv.y-.38)/.29),4.));float body=exp(-pow(abs((uv.x-.5)/.43),4.)-pow(abs((uv.y-.77)/.25),4.));float edge=sin(uv.x*3.14159)*sin(uv.y*3.14159);float neck=exp(-pow(abs((uv.y-.53)/.22),4.));q.x+=edge*(head*look.x*.065+neck*look.x*(uv.y-.48)*.018);q.y+=edge*(head*look.y*.045+body*sin(time*1.35)*.012+head*look.x*(uv.x-.5)*.018);gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0.,1.);}"));
  g.attachShader(p,shader(g.FRAGMENT_SHADER,"precision mediump float;varying mediump vec2 v;uniform sampler2D tex;uniform mediump float time;uniform float glow;uniform vec2 crop;void main(){vec4 col=texture2D(tex,vec2((v.x-.5)*crop.x+.5,v.y*crop.y));float wave=exp(-pow(abs((v.x-fract(time/8.)*1.4+.2)*35.),2.));float mask=exp(-pow(abs((v.y-.35)/.065),4.)-pow(abs((v.x-.5)/.26),4.));float gold=max(0.,col.r-col.b);col.rgb+=vec3(1.,.72,.28)*(wave*mask*gold*.18+glow*gold*.24);gl_FragColor=col;}"));
  g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));g.useProgram(p);
  const a=[];for(let y=0;y<48;y++)for(let x=0;x<48;x++){let l=x/48,r=(x+1)/48,t=y/48,b=(y+1)/48;a.push(l,t,r,t,l,b,r,t,r,b,l,b);}
@@ -1827,10 +1831,10 @@ function initWolfMesh(){
  if(ms-last<32)return;
  const dt=Math.min(.05,(ms-last)/1000);last=ms;wolfTime+=dt;
  const w=wolfArt.clientWidth,h=wolfArt.clientHeight;if(!w||!h)return;
- canvas.style.left=wolfArt.offsetLeft+"px";canvas.style.top=wolfArt.offsetTop+"px";canvas.style.width=w+"px";canvas.style.height=h+"px";
+ const rect=wolfArt.getBoundingClientRect(),pr=parent.getBoundingClientRect();canvas.style.left=(rect.left-pr.left-parent.clientLeft+parent.scrollLeft)+"px";canvas.style.top=(rect.top-pr.top-parent.clientTop+parent.scrollTop)+"px";canvas.style.width=w+"px";canvas.style.height=h+"px";
  const cw=Math.min(720,Math.round(w*1.5)),ch=Math.round(cw*h/w);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
  const ratio=wolfArt.naturalWidth/wolfArt.naturalHeight,view=w/h;g.uniform2f(crop,Math.min(1,view/ratio),Math.min(1,ratio/view));
- const t=wolfTime,phase=t%19,glance=phase>5&&phase<8?Math.sin((phase-5)*Math.PI/3):phase>13&&phase<16?-Math.sin((phase-13)*Math.PI/3)*.7:0;
+ const t=wolfTime,phase=t%19,glance=phase<4?Math.sin(phase*Math.PI/4):phase>8&&phase<12?-Math.sin((phase-8)*Math.PI/4)*.7:0;
  const age=t-wolfTapAt,nod=age>=0&&age<1.2?Math.sin(age*Math.PI/1.2):0;
  const miningNow=$("home").classList.contains("working");if(miningNow&&!wasMining)mineAt=t;wasMining=miningNow;
  const pulse=e=>e>=0&&e<2?Math.sin(e*Math.PI/2):0;
@@ -1838,7 +1842,7 @@ function initWolfMesh(){
  const ax=glance*.48,ay=Math.sin(t*.7)*.06+nod*.5+(miningNow?mine*.35:0)-reward*.65;
  x+=(ax-x)*(1-Math.exp(-dt*3.5));y+=(ay-y)*(1-Math.exp(-dt*3.5));
  g.viewport(0,0,cw,ch);g.uniform2f(u,x,y);g.uniform1f(v,t);g.uniform1f(glow,(miningNow?.14+.1*Math.sin(t*1.8):0)+reward*.8);g.drawArrays(g.TRIANGLES,0,a.length/2);
- if(g.getError()===g.NO_ERROR)canvas.style.opacity="1";else fallback();
+ if(g.getError()===g.NO_ERROR){canvas.style.opacity="1";wolfArt.classList.remove("wolfFallback");}else fallback();
  }
  const load=()=>{try{g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,wolfArt);requestAnimationFrame(frame);}catch(e){fallback();}};
  if(wolfArt.complete&&wolfArt.naturalWidth)load();else wolfArt.addEventListener("load",load,{once:true});
