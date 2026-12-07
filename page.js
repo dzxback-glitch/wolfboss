@@ -779,6 +779,10 @@ nav button[aria-current="page"] span{font-weight:700}
 #friends .hero{position:relative;overflow:hidden;isolation:isolate}
 #friends .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--wolf) right -28px center/auto 135% no-repeat;opacity:.22;-webkit-mask-image:linear-gradient(90deg,transparent 15%,#000 85%);mask-image:linear-gradient(90deg,transparent 15%,#000 85%)}
 #friends .hero .bonus{text-shadow:0 2px 14px #000}
+@keyframes breathe{0%,100%{transform:scale(1) translateY(0);filter:brightness(1)}50%{transform:scale(1.035) translateY(-5px);filter:brightness(1.09)}}
+#home .scene{transform-origin:50% 62%;will-change:transform;animation:breathe 4.6s ease-in-out infinite}
+#home.working .scene{animation-duration:3s}
+@media (prefers-reduced-motion:reduce){#home .scene{animation:none}}
 </style>
 </head>
 <body data-page="home">
