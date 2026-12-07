@@ -187,7 +187,10 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(ensureSchema(env)
       .then(async () => {const m=(await env.DB.prepare("SELECT value FROM settings WHERE key='maintenance'").first())?.value||"";if(!m.split(",").includes("all")) await rollSeason(env,Math.floor(Date.now()/1000));})
-      .then(() => runCron(env, tg, WAIT, REWARD)));
+      .then(async () => {
+        await env.DB.prepare("DELETE FROM api_rate WHERE bucket < ?").bind(Math.floor(Date.now()/60000)-10).run();
+        await runCron(env, tg, WAIT, REWARD);
+      }));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
