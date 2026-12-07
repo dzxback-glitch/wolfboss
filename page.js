@@ -818,6 +818,22 @@ nav button:not([data-page=game]){border:1px solid transparent}
 nav button:not([data-page=game]) svg{width:22px;height:22px}
 nav button:focus-visible{outline:2px solid var(--wb-gold)}
 
+
+/* Welcome screen: match the current black and gold WolfBoss identity */
+#splash{background:radial-gradient(ellipse at 50% 38%,#302417 0%,#14120f 36%,#090a0c 72%);gap:12px;isolation:isolate}
+#splash .emblem{filter:drop-shadow(0 0 22px #d4af6033)}
+#splash .ring{background:conic-gradient(from 0deg,#4a3820 0%,#d4af60 22%,#fff0b9 29%,#4a3820 43%,#4a3820 60%,#d4af60 82%,#4a3820 100%);animation:spin 3.8s linear infinite}
+#splash #art{background:#090a0c;border:1px solid #d4af6070}
+#splash h1{color:#f3f0e8;text-shadow:0 2px 22px #d4af6030;font-size:clamp(24px,7vw,34px);letter-spacing:5px;text-indent:5px}
+#splash h1 em{color:#e5c47e;text-shadow:0 0 18px #d4af6040}
+#splash .rule{background:linear-gradient(90deg,transparent,#d4af60,transparent);box-shadow:none;height:1px;width:min(42vw,160px)}
+#splash p{color:#b8aa90;letter-spacing:2.5px}
+#splash #loader{width:min(65vw,240px);margin-top:16px}
+#splash #loader .bar{height:5px;border:1px solid #d4af6040;background:#211d17;border-radius:10px;overflow:hidden}
+#splash #loadFill{background:linear-gradient(90deg,#9e7838,#f6dda0);box-shadow:0 0 8px #d4af6066;border-radius:10px}
+#splash #percent{color:#d4af60;font-variant-numeric:tabular-nums;letter-spacing:2px}
+@media(prefers-reduced-motion:reduce){#splash .ring,#splash h1,#splash p{animation:none}}
+
 </style>
 </head>
 <body data-page="home">
