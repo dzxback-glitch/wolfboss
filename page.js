@@ -855,6 +855,7 @@ nav button:focus-visible{outline:2px solid var(--wb-gold)}
 #home .scene.wolfFallback{animation:wbFallbackMotion 4s ease-in-out infinite;transform-origin:50% 65%}
 @keyframes wbFallbackMotion{0%,100%{transform:scale(1)}50%{transform:scale(1.035) translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){#home .scene.wolfFallback{animation:none}}
+#home .scene.wolfMotionOverride.wolfFallback{animation:wbFallbackMotion 4s ease-in-out infinite!important;transform-origin:50% 65%}
 </style>
 </head>
 <body data-page="home">
@@ -1803,15 +1804,23 @@ function wolfFx(kind){if(kind==="wolfReward")wolfEvent=wolfTime;else wolfTapAt=w
 wolfArt.setAttribute("role","button");wolfArt.tabIndex=0;
 wolfArt.onclick=()=>{wolfFx("wolfTap");buzz("tap");};
 wolfArt.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();wolfArt.click();}};
-const wolfDiag={version:"wolf-diag-44",reducedMotion:still,webgl:"not started",fps:0,error:""};
+let wolfPreference="auto";try{wolfPreference=localStorage.getItem("wbWolfMotion")||"auto";}catch(e){}
+const wolfMotionEnabled=wolfPreference==="on"||(wolfPreference!=="off"&&!still);
+const wolfDiag={version:"wolf-diag-45",reducedMotion:still,preference:wolfPreference,webgl:"not started",fps:0,error:""};
 let wolfDiagFrames=0,wolfDiagLast=performance.now();
 const wolfDiagButton=document.createElement("button");
 wolfDiagButton.textContent="Wolf diagnostic";
 wolfDiagButton.style.cssText="position:absolute;top:4px;right:4px;z-index:5;font-size:10px;padding:4px;background:#191919;color:#e5c47e;border:1px solid #d4af60;border-radius:5px";
 wolfArt.parentElement.append(wolfDiagButton);
+const wolfMotionButton=document.createElement("button");
+wolfMotionButton.textContent="Motion: "+wolfPreference.toUpperCase();
+wolfMotionButton.style.cssText=wolfDiagButton.style.cssText+"right:auto;left:4px";
+wolfMotionButton.onclick=()=>{const next=wolfPreference==="auto"?"on":wolfPreference==="on"?"off":"auto";try{localStorage.setItem("wbWolfMotion",next);location.reload();}catch(e){alert("Motion preference could not be saved.");}};
+wolfArt.parentElement.append(wolfMotionButton);
+if(wolfPreference==="on")wolfArt.classList.add("wolfMotionOverride");
 wolfDiagButton.onclick=()=>{const report=JSON.stringify(wolfDiag,null,2);const panel=document.createElement("pre");panel.textContent=report;panel.style.cssText="position:fixed;inset:20% 5% auto;z-index:2147483647;background:#111;color:#fff;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto";panel.onclick=()=>panel.remove();document.body.append(panel);};
 function initWolfMesh(){
- if(still){wolfDiag.webgl="skipped: reduced motion";return;}
+ if(!wolfMotionEnabled){wolfDiag.webgl="skipped: motion disabled";return;}
  const canvas=document.createElement("canvas");
  canvas.setAttribute("aria-hidden","true");
  canvas.style.cssText="position:absolute;pointer-events:none;opacity:0;z-index:1";
