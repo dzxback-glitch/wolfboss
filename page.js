@@ -1,3 +1,4 @@
+import { MOBILE_THEME } from "./mobile-theme.js";
 import { APP_ORIGIN, WAIT, REWARD, REF_REWARD, REF_MAX } from "./config.js";
 export const PAGE = `<!doctype html>
 <html lang="en" dir="ltr">
@@ -974,13 +975,14 @@ nav button[data-page=game]:not(.on) svg{color:#96979f}
 #game .refArt img{pointer-events:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 #game .refGold{-webkit-tap-highlight-color:transparent}
 #game .refPlay{max-width:90%}
+${MOBILE_THEME}
 </style>
 </head>
 <body data-page="home">
 <button id="fab" aria-label="Daily rewards"><svg viewBox="0 0 24 24"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C9 7 7 6 7 4.500C7 2 11 2 12 7C13 2 17 2 17 4.500C17 6 15 7 12 7"/></svg><i id="dot" hidden></i></button>
-<div id="sheet" hidden>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="rewardTitle" hidden>
   <div class="panel">
-    <div class="sheetHead"><h3 data-t="gifts"></h3><button id="closeSheet" aria-label="Close">✕</button></div>
+    <div class="sheetHead"><h3 id="rewardTitle" data-t="gifts"></h3><button id="closeSheet" aria-label="Close">✕</button></div>
   <div class="card">
     <div class="head"><b data-t="checkin"></b><small id="streakText"></small></div>
     <div id="week"></div>
@@ -1027,20 +1029,30 @@ nav button[data-page=game]:not(.on) svg{color:#96979f}
   <button id="btn" disabled>...</button>
 </section>
 
-<section class="page" id="tasks">
-  <h3 data-t="tasksTitle"></h3><h4 id="dailyTaskHeading" class="taskSection"></h4>
+<section class="page" id="tasks" data-group="daily">
+  <div class="tasksHead"><h3 data-t="tasksTitle"></h3></div>
+  <div class="taskTabs" role="group">
+    <button type="button" id="dailyTaskHeading" data-group="daily" aria-pressed="true"></button>
+    <button type="button" id="permanentTaskHeading" data-group="permanent" aria-pressed="false"></button>
+  </div>
+  <div class="taskSummary"><span data-t="taskProgress"></span><i></i><b id="taskProgress" dir="ltr"></b></div>
   <div class="card ads">
     <i class="taskIcon"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3zM10 8l5 3-5 3zM8 21h8"/></svg></i>
     <div class="grow"><b data-t="adTitle"></b><small id="adText"></small></div>
     <button id="adBtn" disabled></button>
   </div>
   <div id="taskList"></div>
+  <button type="button" id="rewardStrip" aria-haspopup="dialog">
+    <span class="stripTop"><b data-t="checkin"></b><small id="stripCount"></small></span>
+    <span id="rewardDays"></span>
+    <span class="stripFoot"><b data-t="gifts"></b><span aria-hidden="true">＋</span></span>
+  </button>
 </section>
 
 <section class="page" id="game">
-<div class="refHero"><span class="refFlag"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 3l9 7h6l9-7-2 17-10 13L6 20zM4 3l8 15 4 15 4-15 8-15M8 15l5 3m11-3-5 3M13 25h6l-3 4z"/></svg></span><div><div class="refCrown">♛</div><strong>WOLFBOSS</strong><small>ARCADE</small><h2><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M8 4h16c4 0 6 5 7 13s-4 6-8 1H9c-4 5-9 7-8-1S4 4 8 4zM7 10h8m-4-4v8m11-5h2m2 4h2"/></svg> THE GAME</h2><p>PLAY · EARN · LEVEL UP</p></div><span class="refFlag"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 3l9 7h6l9-7-2 17-10 13L6 20zM4 3l8 15 4 15 4-15 8-15M8 15l5 3m11-3-5 3M13 25h6l-3 4z"/></svg></span></div>
-<button class="refGold" onclick="openGoldRush()"><div class="refArt"><img src="https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/gold-rush-new.png" alt="Gold Rush"><span class="refTag">01 / GOLD RUSH</span></div><div class="refCopy"><div class="refMeta"><span>♛ 10 Levels</span><span>▤ Big Rewards</span><span>▥ 1.4x Combo</span></div><b class="refPlay">▶ PLAY NOW</b></div></button>
-<div class="refMore"><i></i><b>MORE GAMES</b><i></i></div><div class="refTiles"><div class="refTile t0"><svg viewBox="0 0 32 32"><path d="M4 3l24 24-4 3L2 8zM28 3L4 27l4 3L30 8z"/></svg><b>WOLF ARENA</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div><div class="refTile t1"><svg viewBox="0 0 32 32"><path d="M16 2v8m0 12v8M2 16h8m12 0h8M16 6a10 10 0 1 0 0 20 10 10 0 1 0 0-20"/></svg><b>WOLF HUNT</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div><div class="refTile t2"><svg viewBox="0 0 32 32"><path d="M3 9l13-6 13 6v14l-13 6-13-6zM3 9l13 7 13-7M16 16v13M9 14v2m14-2v2"/></svg><b>LUCKY SPIN</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small>COMING SOON</small></div></div></section>
+<div class="refHero"><span class="refFlag"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 3l9 7h6l9-7-2 17-10 13L6 20zM4 3l8 15 4 15 4-15 8-15M8 15l5 3m11-3-5 3M13 25h6l-3 4z"/></svg></span><div><div class="refCrown">♛</div><strong>WOLFBOSS</strong><small>ARCADE</small><h2><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M8 4h16c4 0 6 5 7 13s-4 6-8 1H9c-4 5-9 7-8-1S4 4 8 4zM7 10h8m-4-4v8m11-5h2m2 4h2"/></svg> <span data-t="game"></span></h2><p>PLAY · EARN · LEVEL UP</p></div><span class="refFlag"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M4 3l9 7h6l9-7-2 17-10 13L6 20zM4 3l8 15 4 15 4-15 8-15M8 15l5 3m11-3-5 3M13 25h6l-3 4z"/></svg></span></div>
+<button class="refGold" onclick="openGoldRush()"><div class="refArt"><img loading="lazy" decoding="async" src="https://raw.githubusercontent.com/dzxback-glitch/wolfboss/main/gold-rush.webp" alt="Gold Rush"><span class="refTag">01 / GOLD RUSH</span></div><div class="refCopy"><div class="refMeta"><span>♛ <b data-t="levelsGold"></b></span><span>◆ <b data-t="goldBonus"></b></span><span>✦ <b data-t="comboGold"></b></span></div><b class="refPlay">▶　<span data-t="playGold"></span></b></div></button>
+<div class="refMore"><i></i><b data-t="moreGames"></b><i></i></div><div class="refTiles"><div class="refTile t0"><svg viewBox="0 0 32 32"><path d="M4 3l24 24-4 3L2 8zM28 3L4 27l4 3L30 8z"/></svg><b>WOLF ARENA</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small data-t="soon"></small></div><div class="refTile t1"><svg viewBox="0 0 32 32"><path d="M16 2v8m0 12v8M2 16h8m12 0h8M16 6a10 10 0 1 0 0 20 10 10 0 1 0 0-20"/></svg><b>WOLF HUNT</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small data-t="soon"></small></div><div class="refTile t2"><svg viewBox="0 0 32 32"><path d="M3 9l13-6 13 6v14l-13 6-13-6zM3 9l13 7 13-7M16 16v13M9 14v2m14-2v2"/></svg><b>LUCKY SPIN</b><svg class="refLock" viewBox="0 0 24 24"><path d="M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4zM12 14v4"/></svg><small data-t="soon"></small></div></div></section>
 <section class="page" id="profile">
   <div class="profileTop"><h3 data-t="profileTitle"></h3><button id="profileBack" data-t="backHome"></button></div>
 <div class="profileHero"><div class="profileIdentity"><div class="profilePortrait"><span id="profileInitial">🐺</span><img id="profilePhoto" alt="" referrerpolicy="no-referrer" hidden></div><div class="profileIdentityText"><b id="profileName">—</b><small id="profileLevel">—</small></div></div><div class="profileBalance"><small data-t="profilePoints"></small><strong><bdi id="profileWB">0</bdi> <span>WB</span></strong></div><div class="profileTrack"><i id="profileProgress"></i></div><small id="profileProgressText"></small></div>
@@ -1123,6 +1135,10 @@ nav button[data-page=game]:not(.on) svg{color:#96979f}
   <button data-page="top"><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 01-10 0zM7 6H3q0 5 4 5M17 6h4q0 5-4 5M12 15v5M8 21h8"/></svg><span data-t="top"></span></button>
 </nav>
 <script>
+const poster = document.querySelector(".refArt img");
+poster.addEventListener("error", () => {
+  poster.src = poster.src.replace("gold-rush.webp","gold-rush-new.png");
+}, { once:true });
 const app = window.Telegram.WebApp;
 app.ready(); app.expand();
 // اهتزاز خفيف
@@ -1142,7 +1158,7 @@ function installCompactPager(id,limit){
  const prev=document.createElement("button"),next=document.createElement("button"),label=document.createElement("span");
  prev.type=next.type="button";prev.textContent="‹";next.textContent="›";prev.setAttribute("aria-label","Previous page");next.setAttribute("aria-label","Next page");bar.append(prev,label,next);list.after(bar);
  let page=0;
- function render(){const items=Array.from(list.children);const size=window.innerHeight<650?Math.max(2,limit-1):limit;const total=Math.max(1,Math.ceil(items.length/size));page=Math.min(page,total-1);items.forEach((el,i)=>{el.style.display=i>=page*size&&i<(page+1)*size?"":"none"});bar.hidden=total<=1;label.textContent=(page+1)+" / "+total;prev.disabled=page===0;next.disabled=page>=total-1}
+ function render(){const items=Array.from(list.children);const size=window.innerHeight<630?2:window.innerHeight<765?3:limit;const total=Math.max(1,Math.ceil(items.length/size));page=Math.min(page,total-1);items.forEach((el,i)=>{el.style.display=i>=page*size&&i<(page+1)*size?"":"none"});bar.hidden=total<=1;label.textContent=(page+1)+" / "+total;prev.disabled=page===0;next.disabled=page>=total-1}
  prev.onclick=()=>{page=Math.max(0,page-1);render()};next.onclick=()=>{page++;render()};new MutationObserver(render).observe(list,{childList:true});window.addEventListener("resize",render);render();
 }
 installCompactPager("topList",4);
@@ -1205,12 +1221,20 @@ Object.assign(TEXT.ru,{game:"THE GAME",gameIntro:"Новая глава для �
 Object.assign(TEXT.en,{gameLibrary:"Game library",gameAvailable:"available",gameSlotOne:"Arena",gameSlotTwo:"Adventure",gameSlotThree:"Arcade",profilePoints:"Your WB points"});
 Object.assign(TEXT.ar,{gameLibrary:"مكتبة الألعاب",gameAvailable:"متاحة",gameSlotOne:"الساحة",gameSlotTwo:"المغامرة",gameSlotThree:"أركيد",profilePoints:"رصيد نقاط WB"});
 Object.assign(TEXT.ru,{gameLibrary:"Библиотека игр",gameAvailable:"доступно",gameSlotOne:"Арена",gameSlotTwo:"Приключения",gameSlotThree:"Аркада",profilePoints:"Ваши очки WB"});
+Object.assign(TEXT.en,{taskProgress:"Completed",moreGames:"More games",playGold:"Play now",levelsGold:"10 levels",goldBonus:"Rewards",comboGold:"1.4× combo"});
+Object.assign(TEXT.ar,{taskProgress:"المهام المكتملة",moreGames:"ألعاب أخرى",playGold:"العب الآن",levelsGold:"١٠ مراحل",goldBonus:"مكافآت",comboGold:"مضاعف 1.4×",game:"الألعاب"});
+Object.assign(TEXT.ru,{taskProgress:"Выполнено",moreGames:"Другие игры",playGold:"Играть",levelsGold:"10 уровней",goldBonus:"Награды",comboGold:"Комбо 1.4×",game:"Игры"});
 const T = () => TEXT[lang];
 
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = T()[e.dataset.t]; });
   $("lang").textContent = lang.toUpperCase();
+  const controls = {ar:["السابق","التالي","إغلاق","الصوت","اللغة"],en:["Previous","Next","Close","Sound","Language"],ru:["Назад","Далее","Закрыть","Звук","Язык"]}[lang];
+  [".wbPager button:first-child",".wbPager button:last-child","#closeSheet","#mute","#lang"].forEach((selector,i) => document.querySelector(selector)?.setAttribute("aria-label",controls[i]));
+  $("fab").setAttribute("aria-label",T().gifts);
+  $("dailyTaskHeading").textContent = {ar:"المهام اليومية",ru:"Ежедневные",en:"Daily tasks"}[lang];
+  $("permanentTaskHeading").textContent = {ar:"المهام الدائمة",ru:"Постоянные",en:"Permanent tasks"}[lang];
   $("profileEntry").setAttribute("aria-label", T().profileTitle);
   document.querySelectorAll("#langMenu button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
   drawWallet();
@@ -1512,7 +1536,7 @@ let angle = 0;
 function openSheet(open) {
   $("sheet").hidden = !open;
 }
-$("fab").onclick = () => openSheet(true);
+$("fab").onclick = $("rewardStrip").onclick = () => openSheet(true);
 $("closeSheet").onclick = () => openSheet(false);
 $("sheet").onclick = (e) => { if (e.target === $("sheet")) openSheet(false); };
 
@@ -1705,6 +1729,21 @@ function avatar(u) {
   return box;
 }
 
+function taskSummary() {
+  const daily = $("tasks").dataset.group === "daily";
+  const tasks = (data?.tasks || []).filter(t => (t.id === "adBonus") === daily);
+  const ad = daily && data?.ads?.block ? 1 : 0;
+  const done = tasks.filter(t => t.done).length + (ad && data.ads.left === 0 ? 1 : 0);
+  $("taskProgress").textContent = done + " / " + (tasks.length + ad);
+}
+document.querySelectorAll(".taskTabs button").forEach(tab => {
+  tab.onclick = () => {
+    $("tasks").dataset.group = tab.dataset.group;
+    document.querySelectorAll(".taskTabs button").forEach(b => b.setAttribute("aria-pressed",String(b === tab)));
+    $("tasks").scrollTop = 0;
+    taskSummary();
+  };
+});
 function render(d) {
   data = d;
   if (d.maintenance) $("communityMaintenance").textContent = maintenanceText() + " · " + d.maintenance;
@@ -1738,6 +1777,13 @@ function render(d) {
     cell.append(el("small", "", T().day + (i + 1)), el("b", "", i < d.daily.done ? "✓" : "+" + p));
     return cell;
   }));
+  $("stripCount").textContent = $("streakText").textContent;
+  $("rewardDays").replaceChildren(...d.daily.rewards.map((reward,i) => {
+    const won = i < d.daily.done;
+    const cell = el("span",won ? "past" : i === d.daily.done && !d.daily.claimed ? "today" : "");
+    cell.append(el("small","",String(i+1)),el("b","",won ? "✓" : "+"+reward));
+    return cell;
+  }));
   $("checkBtn").textContent = d.daily.claimed ? T().checkDone : T().checkBtn;
   $("checkBtn").disabled = d.daily.claimed;
   if (!$("wheel").children.length) {
@@ -1755,7 +1801,7 @@ function render(d) {
   const labels = ({en:["Daily tasks","Permanent tasks","Ready to claim","Completed","In progress","Join to verify"],ar:["المهام اليومية","المهام الدائمة","جاهزة للاستلام","مكتملة","قيد الإنجاز","انضم للتحقق"],ru:["Ежедневные задания","Постоянные задания","Можно забрать","Выполнено","В процессе","Вступите для проверки"]})[lang];
   const taskRow = (t) => {
     const ready = !t.done && t.have >= t.goal && !t.url;
-    const row = el("div", "card row " + (t.done ? "taskDone" : ready ? "taskReady" : ""));
+    const row = el("div", "card row " + (t.id === "adBonus" ? "daily " : "permanent ") + (t.done ? "taskDone" : ready ? "taskReady" : ""));
     const icon = el("i", "taskIcon");
     icon.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + (ICONS[t.id] || ICONS.group) + '"/></svg>';
     const info = el("div", "grow");
@@ -1783,7 +1829,9 @@ function render(d) {
   const dailyTasks = d.tasks.filter(t => t.id === "adBonus");
   const permanentTasks = d.tasks.filter(t => t.id !== "adBonus");
   $("dailyTaskHeading").textContent = labels[0];
-  $("taskList").replaceChildren(...dailyTasks.map(taskRow), el("h4", "taskSection", labels[1]), ...permanentTasks.map(taskRow));
+  $("permanentTaskHeading").textContent = labels[1];
+  $("taskList").replaceChildren(...dailyTasks.map(taskRow), ...permanentTasks.map(taskRow));
+  taskSummary();
 
   if (d.top) {
     seasonEnd = Date.now() + d.season.left * 1000;
@@ -1841,6 +1889,8 @@ function openPage(page) {
   const tab = document.querySelector('nav button[data-page="' + page + '"]');
   document.querySelectorAll("nav button").forEach(b => b.removeAttribute("aria-current"));
   if (tab) { tab.classList.add("on"); tab.setAttribute("aria-current", "page"); }
+  if(page === "tasks") document.querySelector(".tasksHead").append($("fab"));
+  else document.body.insertBefore($("fab"),$("sheet"));
   $(page).classList.add("on");
   document.body.dataset.page = page;
   if (page === "profile") { loadPrice(); loadBalance(); }
@@ -1920,7 +1970,7 @@ document.querySelector("#home .scene").style.cssText="object-fit:cover;object-po
 
 
 // النسخة اللي في الدائرة تعمرها كامل (بلا حواف كحلة)، الرسم نفسو ما يتبدلش
-const SPLASH_MS = 3000;
+const SPLASH_MS = 1200;
 const opened = Date.now();
 let arrived = false;
 const loading = setInterval(() => {
@@ -1928,7 +1978,7 @@ const loading = setInterval(() => {
   const loaded = Math.min(arrived ? 100 : 95, Math.floor(passed * 100 / SPLASH_MS));
   $("loadFill").style.width = loaded + "%";
   $("percent").textContent = loaded + "%";
-  // ندخلو بعد 3 ثواني (وإذا الشبكة ثقيلة ما نستناوش أكثر من 8)
+  // Wait for player data with an eight-second fallback.
   if (loaded === 100 || passed > 8000) {
     clearInterval(loading);
     $("splash").classList.add("hide");
